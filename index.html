@@ -189,7 +189,7 @@ nav.tabs button.on::before{content:"";position:absolute;top:-1px;left:34%;right:
 .wrap{position:fixed;inset:0;background:rgba(18,54,90,.38);display:flex;align-items:flex-end;z-index:20}
 .sheet{background:#fff;width:100%;max-height:92dvh;overflow-y:auto;border-radius:28px 28px 0 0;padding:12px 20px calc(26px + env(safe-area-inset-bottom));animation:up 200ms ease-out;border:0}
 .sheet::before{content:"";display:block;width:40px;height:4px;border-radius:4px;background:var(--line2);margin:0 auto 12px}
-@keyframes up{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
+
 @media (prefers-reduced-motion:reduce){.sheet,.toast{animation:none}.btn,.act,.pcard{transition:none}}
 .shead{display:flex;justify-content:space-between;gap:10px;margin-bottom:12px}
 .q{font-family:var(--serif);font-size:28px;font-weight:600;margin:6px 2px 18px}
@@ -396,6 +396,23 @@ nav.tabs button{max-width:190px}
 .chrow.run .cht{color:var(--muted)}
 @media (max-width:599px){.chsvg{display:none!important}.chlist{display:block}}
 svg.chsvg text{stroke:none}
+
+/* v1.7.16 — movimiento (VectorLab motion/transitions/reduced-motion) */
+:root{--motion-100:100ms;--motion-150:150ms;--motion-200:200ms;--motion-300:300ms;--ease-out:cubic-bezier(.16,1,.3,1);--ease-in:cubic-bezier(.7,0,.84,0)}
+@keyframes up{from{transform:translateY(8px);opacity:0}to{transform:none;opacity:1}}
+@keyframes tin{from{transform:translateY(-8px);opacity:0}to{transform:none;opacity:1}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@keyframes grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes pop{from{transform:scale(.8);opacity:0}to{transform:none;opacity:1}}
+.wrap:not([hidden]){animation:fade var(--motion-200) var(--ease-out)}
+.sheet{animation:up var(--motion-200) var(--ease-out)}
+.toast{animation:tin var(--motion-200) var(--ease-out)}
+.toast .ic{animation:pop var(--motion-150) var(--ease-out) var(--motion-100) both}
+.toast.out{opacity:0;transform:translateY(-8px);transition:opacity var(--motion-150) var(--ease-in),transform var(--motion-150) var(--ease-in)}
+.sheet.still{animation:none}
+main .in.enter{animation:up var(--motion-200) var(--ease-out)}
+main .in.enter .bar i{transform-origin:left center;animation:grow var(--motion-300) var(--ease-out) var(--motion-100) both}
+@media (prefers-reduced-motion:reduce){.wrap:not([hidden]),.sheet,.toast,.toast .ic,main .in.enter,main .in.enter .bar i{animation:none}.toast.out{transition:none}}
 /* v1.7.14 — ux-audit (VectorLab) */
 body{line-height:1.5}
 .badge,.sbox b{font-weight:600}
@@ -432,7 +449,7 @@ nav.tabs button.on::before{transition:none}
 
 <script>
 'use strict';
-const VER='1.7.15', TZ='America/Mexico_City', LSK='trazacasa:v1';
+const VER='1.7.16', TZ='America/Mexico_City', LSK='trazacasa:v1';
 const DEMO=new URLSearchParams(location.search).has('demo');
 const COLS={
   predios:['nombre','direccion','predialMonto','predialFecha','predialClave','predialPagado','notas','incluidos'],
@@ -759,7 +776,7 @@ function toast(msg,undo,bad){
   clearTimeout(toastT);
   $('#toastBox').innerHTML=`<div class="toast${bad?' bad':''}" role="status"><div class="ic">${bad?I.alert:I.check}</div><b>${esc(msg)}</b>${undo?'<button class="btn sm" data-a="undo">Deshacer</button>':''}</div>`;
   window._undo=undo||null;
-  toastT=setTimeout(()=>{$('#toastBox').innerHTML='';window._undo=null},undo?4000:2600);
+  toastT=setTimeout(()=>{const el=$('#toastBox .toast');window._undo=null;if(!el)return;el.classList.add('out');setTimeout(()=>{if(el.isConnected)el.remove()},150)},undo?4000:2600);
 }
 
 /* Deslizar el aviso hacia arriba para quitarlo */
@@ -771,7 +788,7 @@ function toast(msg,undo,bad){
   window.addEventListener('pointerup',fin);window.addEventListener('pointercancel',fin)})();
 /* ---------- Ventanas paso a paso ---------- */
 let F=null;
-function sheet(html){if($('#sheet').hidden){const a=document.activeElement;SHEET_FROM=a&&a!==document.body?a:null}html=html.replace('§CERRAR§',/<(input|textarea|select)\b/.test(html)?'Cancelar':'Cerrar');const w=$('#sheet');w.innerHTML='<div class="sheet" role="dialog" aria-modal="true">'+html+'</div>';w.hidden=false;w.firstChild.scrollTop=0;const f=w.querySelector('[data-focus]');if(f)setTimeout(()=>{try{f.focus()}catch(e){}},260);else if(!w.contains(document.activeElement)){const s=w.firstChild;s.tabIndex=-1;try{s.focus({preventScroll:true})}catch(e){}}}
+function sheet(html){const fresh=$('#sheet').hidden;if(fresh){const a=document.activeElement;SHEET_FROM=a&&a!==document.body?a:null}html=html.replace('§CERRAR§',/<(input|textarea|select)\b/.test(html)?'Cancelar':'Cerrar');const w=$('#sheet');w.innerHTML='<div class="sheet'+(fresh?'':' still')+'" role="dialog" aria-modal="true">'+html+'</div>';w.hidden=false;w.firstChild.scrollTop=0;const f=w.querySelector('[data-focus]');if(f)setTimeout(()=>{try{f.focus()}catch(e){}},260);else if(!w.contains(document.activeElement)){const s=w.firstChild;s.tabIndex=-1;try{s.focus({preventScroll:true})}catch(e){}}}
 let SHEET_FROM=null;
 function closeSheet(){$('#sheet').hidden=true;$('#sheet').innerHTML='';F=null;const o=SHEET_FROM;SHEET_FROM=null;if(o&&o.isConnected)try{o.focus()}catch(e){}}
 function shead(q,ctx){return`<div class="shead">${F&&F.hist&&F.hist.length?`<button class="btn sm" data-a="back">${I.back} Regresar</button>`:'<span></span>'}<button class="btn sm" data-a="close">${I.x} §CERRAR§</button></div><h2 class="q">${q}</h2>${ctx?'<div class="ctx">'+ctx+'</div>':''}`}
@@ -1438,12 +1455,20 @@ function renderNav(){
   if(TAB==='resumen'&&!isOwner())TAB='inicio';
   $('#nav').innerHTML=tabs.map(([k,n,i])=>`<button class="${TAB===k?'on':''}" data-a="tab" data-t="${k}" aria-current="${TAB===k?'page':'false'}">${I[i]}<span>${n}</span></button>`).join('');
 }
+/* Movimiento: entra la pestaña (200ms), cuentan los montos (300ms), se llena la barra. Nada se anima con "reducir movimiento". */
+let LAST_TAB=null;
+const QUIETO=()=>{try{return matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){return false}};
+function entrar(el){if(!el||QUIETO())return;el.classList.add('enter');
+  el.querySelectorAll('.kpi,.sbox b,.cht').forEach(n=>{const txt=n.textContent.trim(),m=/^\$([\d,]+)$/.exec(txt);if(!m)return;const fin=Number(m[1].replace(/,/g,''));if(!(fin>0))return;
+    const t0=performance.now(),D=300;n.textContent=money(0);
+    const paso=now=>{const k=Math.min(1,(now-t0)/D),e=1-Math.pow(1-k,3);n.textContent=k<1?money(Math.round(fin*e)):txt;if(k<1&&n.isConnected)requestAnimationFrame(paso)};requestAnimationFrame(paso)})}
 function render(){
   $('#demoBar').hidden=!DEMO;
   renderHeader();
   const v=VIEWS[TAB]||VIEWS.inicio;
   $('#main').innerHTML='<div class="in"><div class="status" id="status"></div>'+v()+'</div>';
   renderStatus();renderNav();
+  if(TAB!==LAST_TAB){LAST_TAB=TAB;entrar($('#main .in'))}
   if(F&&F.flow==='dia'&&!$('#sheet').hidden)diaSheet(true);
   if(F&&F.flow==='avisos'&&!$('#sheet').hidden)FLOWS.avisos.lista(true);
 }
