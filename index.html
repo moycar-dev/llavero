@@ -413,6 +413,17 @@ svg.chsvg text{stroke:none}
 main .in.enter{animation:up var(--motion-200) var(--ease-out)}
 main .in.enter .bar i{transform-origin:left center;animation:grow var(--motion-300) var(--ease-out) var(--motion-100) both}
 @media (prefers-reduced-motion:reduce){.wrap:not([hidden]),.sheet,.toast,.toast .ic,main .in.enter,main .in.enter .bar i{animation:none}.toast.out{transition:none}}
+
+/* v1.7.17 — ux-audit: un solo color de acción (azul); verde de WhatsApp como señal de esa app */
+.btn[data-a="pago"]:not(.item .btn),.btn[data-a="p-save"],.btn[data-a="gasto"]:not(.item .btn),.btn[data-a="g-save"]{background:var(--azul);border-color:var(--azul);color:#fff}
+.item .btn[data-a="gasto"],.item .btn[data-a="pago"],.item .btn[data-a="pred-pag"],.item .btn[data-a="mdet"],.item .btn[data-a="renov"],.item .btn[data-a="baja"]{background:#fff;border:1.5px solid var(--line2);color:var(--azul)}
+.card .btn[data-a="gasto"].sm{background:#fff;border-color:var(--line2);color:var(--azul)}
+[data-tip]{position:relative}
+[data-tip]::after{content:attr(data-tip);position:absolute;top:calc(100% + 6px);left:50%;transform:translateX(-50%);white-space:nowrap;background:var(--azul-d);color:#fff;font-size:14px;font-weight:500;padding:6px 10px;border-radius:8px;opacity:0;pointer-events:none;transition:opacity var(--motion-150) var(--ease-out);z-index:5}
+.gear[data-tip]::after{left:auto;right:0;transform:none}
+@media (hover:hover){[data-tip]:hover::after{opacity:1}}
+[data-tip]:focus-visible::after{opacity:1}
+@media (prefers-reduced-motion:reduce){[data-tip]::after{transition:none}}
 /* v1.7.14 — ux-audit (VectorLab) */
 body{line-height:1.5}
 .badge,.sbox b{font-weight:600}
@@ -449,7 +460,7 @@ nav.tabs button.on::before{transition:none}
 
 <script>
 'use strict';
-const VER='1.7.16', TZ='America/Mexico_City', LSK='trazacasa:v1';
+const VER='1.7.17', TZ='America/Mexico_City', LSK='trazacasa:v1';
 const DEMO=new URLSearchParams(location.search).has('demo');
 const COLS={
   predios:['nombre','direccion','predialMonto','predialFecha','predialClave','predialPagado','notas','incluidos'],
@@ -1232,11 +1243,11 @@ const ACT={
     const mes=val('fmes')||(st?st.mes:curMonth()),renta=+t.renta||0,nm=esc(firstName(t.nombre));
     const ps=list('pagos').filter(p=>p.inquilinoId===t.id&&p.mes===mes),solo=ps.length&&ps.every(esAbono);
     const esp=solo?saldoMes(t,mes):renta;
-    if(ps.length&&!solo&&!F.okDoble)return pagoAviso('doble',`${nm} ya tiene registrada la renta de ${mesLargo(mes)} (${money(ps.reduce((a,p)=>a+(+p.monto||0),0))}). ¿Es un pago aparte?`,'Sí, guardar otro pago','Cambiar el mes');
-    if(renta&&m>renta*1.5&&!F.okAlto)return pagoAviso('alto',`Anotaste <b>${money(m)}</b> y su renta es de ${money(renta)}. ¿Está bien la cantidad?`,'Sí, está bien','Corregir monto');
+    if(ps.length&&!solo&&!F.okDoble)return pagoAviso('doble',`${nm} ya tiene registrada la renta de ${mesLargo(mes)} (${money(ps.reduce((a,p)=>a+(+p.monto||0),0))}). ¿Es un pago aparte?`,'Guardar otro pago','Cambiar el mes');
+    if(renta&&m>renta*1.5&&!F.okAlto)return pagoAviso('alto',`Anotaste <b>${money(m)}</b> y su renta es de ${money(renta)}. ¿Está bien la cantidad?`,'Guardar así','Corregir monto');
     let abono=!!solo;
-    if(!solo&&esp>0&&m<esp){if(F.abono==null)return pagoAviso('abono',`${nm} paga ${money(esp)} y anotaste <b>${money(m)}</b>. ¿Fue un abono? Le quedarían <b>${money(esp-m)}</b> pendientes de ${mesLargo(mes)}.`,'Sí, es un abono','Corregir monto');abono=F.abono}
-    const fe=val('ffecha')||today();if(fe>today())return showErr('La fecha de pago no puede ser después de hoy.');
+    if(!solo&&esp>0&&m<esp){if(F.abono==null)return pagoAviso('abono',`${nm} paga ${money(esp)} y anotaste <b>${money(m)}</b>. ¿Fue un abono? Le quedarían <b>${money(esp-m)}</b> pendientes de ${mesLargo(mes)}.`,'Guardar como abono','Corregir monto');abono=F.abono}
+    const fe=val('ffecha')||today();if(fe>today())return showErr('Elige una fecha de hoy o anterior.');
     const r={id:uid(),inquilinoId:t.id,propiedadId:t.propiedadId,mes,fecha:fe,monto:m,nota:(abono?ABONO:'')+val('fnota')};
     commit([{c:'pagos',r}],'Pago de '+firstName(t.nombre)+' guardado');F={flow:'pago',hist:[],tid:t.id,pg:r,step:'ok'};FLOWS.pago.ok()},
   'a-prop'(d){F.pid=d.id;go('datos')},
@@ -1655,7 +1666,7 @@ function rentasMes(m){
 function chart(endMes){
   const ms=[];for(let i=5;i>=0;i--)ms.push(addMonths(endMes,-i));
   const cur=curMonth(),tots=ms.map(x=>totalMes(x)),SV=Object.keys(SERV).filter(s=>tots.some(x=>x[s]>0));
-  if(!tots.some(x=>x.total>0))return`<p class="muted">Aún no hay recibos registrados de ${mesCorto(ms[0])} a ${mesCorto(ms[5])}. Cuando subas recibos aparecerán aquí; también puedes cambiar de mes arriba.</p>`;
+  if(!tots.some(x=>x.total>0))return`<p class="muted">Aún no hay recibos registrados de ${mesCorto(ms[0])} a ${mesCorto(ms[5])}. Cuando los subas aparecerán aquí, o cambia de mes arriba.</p><button class="btn sm" data-a="gasto" style="margin-top:8px">${I.bolt} Subir recibo</button>`;
   const prev=tots.filter((x,i)=>ms[i]!==cur&&x.total>0),prom=prev.length?prev.reduce((a,x)=>a+x.total,0)/prev.length:0;
   const enCurso=ms[5]===cur,ult=tots[5].total;
   const resumenTxt=(enCurso?`En ${mesLargo(ms[5]).split(' ')[0]} llevas ${money(ult)} (el mes va en curso, faltan recibos).`:`En ${mesLargo(ms[5]).split(' ')[0]} pagaste ${money(ult)}.`)+(prom?` Promedio de los meses anteriores: ${money(Math.round(prom))}.`:'');
@@ -1682,7 +1693,7 @@ function resumen(){
   let proy=0,proyN=0;for(const p of list('propiedades'))for(const s of Object.keys(SERV)){if(!hasServ(p,s))continue;const v=serieGasto(p.id,s,m).slice(-6).map(g=>g.monto);if(v.length>=2){proy+=median(v);proyN++}}
   const dif=tp.total?(tmc.total-tp.total)/tp.total:null;
   const pct=rm.esperado?Math.min(100,Math.round(rm.cobrado/rm.esperado*100)):0;
-  let h=`<div class="mnav"><button class="btn sm" data-a="mprev" aria-label="Mes anterior">${I.back}</button><b>${mesLargo(m)}</b><button class="btn sm" data-a="mnext" aria-label="Mes siguiente" ${m>=curMonth()?'disabled style="opacity:.4"':''}><span style="transform:rotate(180deg);display:flex">${I.back}</span></button></div><div class="grid2">`;
+  let h=`<div class="mnav"><button class="btn sm" data-a="mprev" aria-label="Ver mes anterior" data-tip="Ver mes anterior">${I.back}</button><b>${mesLargo(m)}</b><button class="btn sm" data-a="mnext" aria-label="Ver mes siguiente" data-tip="Ver mes siguiente" ${m>=curMonth()?'disabled style="opacity:.4"':''}><span style="transform:rotate(180deg);display:flex">${I.back}</span></button></div><div class="grid2">`;
   h+=`<div class="card"><div class="kl">Rentas cobradas${alHoy(m)}</div><div class="kpi">${money(rm.cobrado)}</div><div class="muted">de ${money(rm.esperado)} esperados</div><div class="bar"><i style="width:${pct}%"></i></div><p class="phrase">${rm.falta.length?'Faltan '+rm.falta.length+' de '+rm.total+' inquilinos.':'Todos pagaron este mes.'}</p>${rm.falta.length&&m===curMonth()?`<button class="btn sm" data-a="pago" style="margin-top:8px">${I.cash} Ver quién falta</button>`:''}</div>`;
   h+=`<div class="card"><div class="kl">Servicios del mes${alHoy(m)}</div><div class="kpi">${money(tm.total)}</div><p class="phrase">${dif==null?'Aún no hay mes anterior para comparar.':Math.abs(dif)<0.03?'Casi igual que el mes pasado.':(dif>0?`<span class="up">Subió ${Math.round(dif*100)}%</span>`:`<span class="down">Bajó ${Math.round(-dif*100)}%</span>`)+' contra '+MESES[Number(addMonths(m,-1).slice(5))-1]+' en los mismos recibos ('+money(tp.total)+').'}</p><p class="muted small">${Object.keys(SERV).filter(s=>tm[s]>0||list('propiedades').some(p=>hasServ(p,s))).map(s=>SERV[s].n+' '+(list('gastos').some(g=>g.mes===m&&g.servicio===s)?money(tm[s]):'sin registrar')).join(' · ')}</p></div>`;
   const mm=mantMes(m);
@@ -1773,7 +1784,8 @@ if(e.target.id==='fini'&&F&&F.flow==='alta'&&F.dur&&F.dur!=='otra'&&F.dur!=='ind
   if((e.target.id==='fini'||e.target.id==='ffin')&&F&&F.flow==='alta')updFinHint();
   if(e.target.id==='fvini'&&F&&F.flow==='renov'&&F.dur!=='otra'){const f=document.getElementById('ffin');if(f&&e.target.value)f.value=addMesesFecha(e.target.value,Number(F.dur));updRen()}
   if(e.target.id==='ffin'&&F&&F.flow==='renov')updRen()});
-document.addEventListener('input',e=>{if(e.target.id==='fmonto'){fmtMonto(e.target);if(F&&F.flow==='pago'){F.abono=null;F.okAlto=false;const w=document.getElementById('pwarn');if(w)w.hidden=true;updPago()}}if(e.target.id==='fau'&&F&&F.flow==='renov')updRen();if(e.target.id==='fmonto'&&F&&F.flow==='gasto'&&F.multi)updRep()});
+document.addEventListener('focusout',e=>{if(e.target.id==='fmonto'&&F&&(F.flow==='pago'||F.flow==='gasto')&&!(num(e.target.value)>0)&&!(e.relatedTarget&&e.relatedTarget.closest&&e.relatedTarget.closest('[data-a="close"],[data-a="back"]')))showErr('Escribe cuánto fue, por ejemplo 6,500.')});
+document.addEventListener('input',e=>{if(e.target.id==='fmonto'){const fe=$('#ferr');if(fe)fe.hidden=true;fmtMonto(e.target);if(F&&F.flow==='pago'){F.abono=null;F.okAlto=false;const w=document.getElementById('pwarn');if(w)w.hidden=true;updPago()}}if(e.target.id==='fau'&&F&&F.flow==='renov')updRen();if(e.target.id==='fmonto'&&F&&F.flow==='gasto'&&F.multi)updRep()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){render();sync()}});
 setInterval(()=>{if(!document.hidden)sync()},60000);
 setInterval(renderHeader,30000);
