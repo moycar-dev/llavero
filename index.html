@@ -375,6 +375,27 @@ nav.tabs button{max-width:190px}
 .sheet:focus{outline:none}
 .kpi,.sbox b{font-family:var(--serif);font-weight:600;font-variant-numeric:lining-nums tabular-nums;letter-spacing:0}
 .kpi{font-size:38px}
+
+/* v1.7.15 — pagos: abonos, montos y fecha */
+.seg.s3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.seg.s3 .btn{min-width:0;min-height:48px}
+.pwarn{margin-top:14px;padding:14px 16px;border-radius:16px;background:var(--oro-l);box-shadow:inset 0 0 0 1px var(--oro-b);color:var(--ink)}
+.pwarn p{margin:0 0 12px;font-size:18px;line-height:1.45}.pwarn .row{display:flex;gap:8px;flex-wrap:wrap}.pwarn .btn{flex:1;min-width:140px}
+#mfmt:empty{display:none}
+
+/* v1.7.15 — Resumen: gráfica legible, tabla y mes en curso */
+#mfmt.up{color:var(--rojo)}
+.pwarn .btn{min-width:0;font-size:17px;padding:8px 12px}
+.asof{font-weight:500;color:var(--muted)}
+.chq{font-family:var(--serif);font-size:21px;font-weight:600;margin:2px 0 6px;color:var(--ink)}
+.chlist{display:none}
+.chrow{padding:12px 0;border-top:1px solid var(--line);display:grid;grid-template-columns:1fr auto;column-gap:10px;row-gap:2px}
+.chrow:first-child{border-top:0}
+.chm{display:flex;align-items:center;gap:8px;text-transform:capitalize;font-size:18px}.chm .chip{text-transform:none;font-size:14px}
+.cht{font-family:var(--serif);font-weight:600;font-size:20px;font-variant-numeric:lining-nums tabular-nums;text-align:right}
+.chd{grid-column:1/-1;font-size:15px;color:var(--muted)}
+.chrow.run .cht{color:var(--muted)}
+@media (max-width:599px){.chsvg{display:none!important}.chlist{display:block}}
+svg.chsvg text{stroke:none}
 /* v1.7.14 — ux-audit (VectorLab) */
 body{line-height:1.5}
 .badge,.sbox b{font-weight:600}
@@ -411,7 +432,7 @@ nav.tabs button.on::before{transition:none}
 
 <script>
 'use strict';
-const VER='1.7.14', TZ='America/Mexico_City', LSK='trazacasa:v1';
+const VER='1.7.15', TZ='America/Mexico_City', LSK='trazacasa:v1';
 const DEMO=new URLSearchParams(location.search).has('demo');
 const COLS={
   predios:['nombre','direccion','predialMonto','predialFecha','predialClave','predialPagado','notas','incluidos'],
@@ -580,21 +601,26 @@ function cfg(){const c=S.config||{};return{negocio:c.negocio||'',propietario:c.p
 function propsOrd(){return list('propiedades').sort((a,b)=>a.nombre.localeCompare(b.nombre,'es',{numeric:true}))}
 
 /* ---------- Renta: cuándo toca y qué aviso sigue ---------- */
+/* Abonos: un pago menor a lo que tocaba se guarda con la nota "[Abono] ". Un mes con solo abonos sigue pendiente hasta sumar la renta. */
+const ABONO='[Abono] ';
+function esAbono(p){return String(p&&p.nota||'').startsWith('[Abono]')}
+function saldoMes(t,m){const ps=list('pagos').filter(p=>p.inquilinoId===t.id&&p.mes===m);const r=+t.renta||0;if(!ps.length)return r;if(ps.some(p=>!esAbono(p)))return 0;return Math.max(0,Math.round((r-ps.reduce((a,p)=>a+(+p.monto||0),0))*100)/100)}
 function estadoRenta(t){
   const hoy=today(),M=curMonth(),dia=Number(t.diaPago)||1,ini=t.fechaInicio||hoy;
   const pag=new Set(list('pagos').filter(p=>p.inquilinoId===t.id).map(p=>p.mes));
   let m=addMonths(M,-2);if(m<ini.slice(0,7))m=ini.slice(0,7);
   for(let i=0;i<8;i++,m=addMonths(m,1)){
-    const due=dueDate(m,dia);if(due<ini||pag.has(m))continue;
+    const due=dueDate(m,dia);if(due<ini)continue;const parcial=pag.has(m);const saldo=parcial?saldoMes(t,m):(+t.renta||0);if(parcial&&saldo<=0)continue;
     const dias=dayDiff(hoy,due);
     const rem=diaHabilAntes(due);
     const etapa=(hoy>=rem&&dias>=0)?'prev':null;
-    return{mes:m,due,dias,etapa,rem};
+    return{mes:m,due,dias,etapa,rem,saldo,parcial};
   }
   return null;
 }
 function avisoDe(t,st){return list('avisos').find(a=>a.inquilinoId===t.id&&a.mes===st.mes&&a.etapa===st.etapa)}
-function chipRenta(st){
+function chipRenta(st){return chipRenta0(st)+(st&&st.parcial?`<span class="chip warn">Le faltan ${money(st.saldo)}</span>`:'')}
+function chipRenta0(st){
   if(!st)return'<span class="chip ok">Al corriente</span>';
   if(st.dias<0)return`<span class="chip bad">Atrasado ${-st.dias} día${st.dias===-1?'':'s'}</span>`;
   if(st.dias===0)return'<span class="chip bad">Vence hoy</span>';
@@ -604,7 +630,7 @@ function chipRenta(st){
 function mensaje(t,st,etapa){
   const p=prop(t.propiedadId)||{},c=cfg();
   const tpl=c.plantillas[etapa==='prev'?'prev':'gen'];
-  const v={nombre:firstName(t.nombre),mes:st?MESES[Number(st.mes.slice(5))-1]:'',propiedad:p.nombre||'',monto:money(t.renta),fecha:st?fechaLarga(st.due):'',dias:st?Math.abs(st.dias):'',cuando:st?cuandoRenta(st.due,st.dias):'',propietario:c.propietario||S.deviceName||''};
+  const v={nombre:firstName(t.nombre),mes:st?MESES[Number(st.mes.slice(5))-1]:'',propiedad:p.nombre||'',monto:money(st&&st.parcial?st.saldo:t.renta),fecha:st?fechaLarga(st.due):'',dias:st?Math.abs(st.dias):'',cuando:st?cuandoRenta(st.due,st.dias):'',propietario:c.propietario||S.deviceName||''};
   return tpl.replace(/\{(\w+)\}/g,(m,k)=>k in v?v[k]:m);
 }
 
@@ -628,7 +654,8 @@ function letras(n,apoc){
 }
 function pesosLetra(x){const c=Math.round((Number(x)||0)*100),e=Math.floor(c/100),cc=c%100;return (e===1?'un peso ':letras(e)+' pesos ')+String(cc).padStart(2,'0')+'/100 m.n.'}
 function fechaAnio(d){if(!d)return'';const[y,m,dd]=d.split('-').map(Number);return dd+' de '+MESES[m-1]+' del '+y}
-function mensajePago(t,pg){
+function mensajePago(t,pg){const s=mensajePago0(t,pg);if(!esAbono(pg))return s;const q=saldoMes(t,pg.mes);return s+'\n\nEste pago es un abono a la renta de '+(MESES[Number(String(pg.mes).slice(5))-1]||'')+'. '+(q>0?'Queda pendiente '+money(q)+'.':'Con este abono la renta del mes queda completa.')}
+function mensajePago0(t,pg){
   const p=prop(t.propiedadId)||{},pr=predioDe(p)||{};
   const dir=p.direccion||pr.direccion||'';
   const inm=[dir,p.interior?(p.tipo||'Departamento')+' '+p.interior:''].filter(Boolean).join(', ')||(p.nombre||'');
@@ -755,7 +782,7 @@ function val(id){const e=document.getElementById(id);return e?e.value.trim():''}
 function showErr(msg){const e=$('#ferr');if(e){e.textContent=msg;e.hidden=false}}
 function mesOptions(sel,from,to){let h='';for(let i=from;i<=to;i++){const m=addMonths(curMonth(),i);h+=`<option value="${m}"${m===sel?' selected':''}>${mesLargo(m)}</option>`}if(sel&&!h.includes('"'+sel+'"'))h=`<option value="${sel}" selected>${mesLargo(sel)}</option>`+h;return h}
 function diaOptions(sel){let h='';for(let d=1;d<=31;d++)h+=`<option value="${d}"${d==sel?' selected':''}>${d}</option>`;return h}
-function moneyInp(v){return`<div class="money"><span>$</span><input id="fmonto" inputmode="decimal" autocomplete="off" value="${v===''||v==null?'':esc(v)}" placeholder="0" aria-label="Monto" data-focus></div>`}
+function moneyInp(v){const n=num(v);v=v===''||v==null?'':(n>0?n.toLocaleString('en-US',{maximumFractionDigits:2}):v);return`<div class="money"><span>$</span><input id="fmonto" inputmode="decimal" autocomplete="off" value="${v===''?'':esc(v)}" placeholder="0" aria-label="Monto" data-focus></div>`}
 function servBadge(s){const sty={gas:'background:var(--lav-l);color:var(--lav)',agua:'background:var(--cielo-l);color:var(--cielo)',internet:'background:#E3F2EF;color:#1F6F63'}[s]||'';return`<span class="chip ${s==='luz'?'warn':'info'}" style="${sty}">${I[SERV[s].i]} ${SERV[s].n}</span>`}
 function incSeg(){return`<div class="seg sv">${Object.keys(SERV).map(s=>`<button class="btn sm${F.inc.includes(s)?' on':''}" data-a="pr-inc" data-s="${s}">${I[SERV[s].i]} ${SERV[s].n}</button>`).join('')}</div>`}
 function servSeg(){return`<div class="seg sv">${Object.keys(SERV).filter(s=>!(F.incH||[]).includes(s)).map(s=>`<button class="btn sm${F.serv.includes(s)?' on':''}" data-a="pr-serv" data-s="${s}">${I[SERV[s].i]} ${SERV[s].n}</button>`).join('')}</div><p class="hint">Internet: actívalo solo si tú pagas ese recibo. Si el contrato va por aparte, déjalo apagado.</p>`}
@@ -838,12 +865,17 @@ FLOWS.pago={
   },
   monto(){
     const t=get('inquilinos',F.tid),st=estadoRenta(t);const mes=F.mesSel||(st?st.mes:curMonth());
-    sheet(shead('¿Cuánto pagó?',`<span class="chip info">${esc(t.nombre)}</span><span class="chip off">${esc(prop(t.propiedadId).nombre)}</span>`)+moneyInp(t.renta)+`<p class="hint">Renta de <b>${mesLargo(mes)}</b> · pagada hoy</p><div class="err" id="ferr" hidden></div>
-      <details class="more"><summary class="btn sm">${I.edit} Cambiar mes, fecha o nota</summary>
+    const ps=list('pagos').filter(p=>p.inquilinoId===t.id&&p.mes===mes),solo=ps.length&&ps.every(esAbono);
+    F.esp=solo?saldoMes(t,mes):(+t.renta||0);F.abono=null;F.okAlto=false;F.okDoble=false;
+    sheet(shead('¿Cuánto pagó?',`<span class="chip info">${esc(t.nombre)}</span><span class="chip off">${esc(prop(t.propiedadId).nombre)}</span>`)+moneyInp(F.esp||t.renta)+`<p class="hint">Renta de <b>${mesLargo(mes)}</b>${solo?` · ya abonó ${money((+t.renta||0)-F.esp)}, le faltan <b>${money(F.esp)}</b>`:''}</p><p class="hint" id="mfmt" aria-live="polite"></p><div class="err" id="ferr" hidden></div>
+      <label class="f">¿Cuándo pagó?</label><div class="seg s3" role="group" aria-label="Fecha del pago"><button class="btn sm on" data-a="p-dia" data-d="hoy" aria-pressed="true">Hoy</button><button class="btn sm" data-a="p-dia" data-d="ayer" aria-pressed="false">Ayer</button><button class="btn sm" data-a="p-dia" data-d="otra" aria-pressed="false">Otra fecha</button></div>
+      <input class="inp" type="date" id="ffecha" value="${today()}" max="${today()}" aria-label="Fecha en que pagó" hidden style="margin-top:8px">
+      <details class="more"><summary class="btn sm">${I.edit} Cambiar mes o nota</summary>
       <label class="f" for="fmes">¿Qué mes está pagando?</label><select class="inp" id="fmes">${mesOptions(mes,-6,3)}</select>
-      <label class="f" for="ffecha">Fecha en que pagó</label><input class="inp" type="date" id="ffecha" value="${today()}">
-      <label class="f" for="fnota">Nota (opcional)</label><input class="inp" id="fnota" maxlength="200" placeholder="Ej. transferencia, pagó en efectivo"></details>
+      <label class="f" for="fnota">Nota (opcional)</label><input class="inp" id="fnota" maxlength="190" placeholder="Ej. transferencia, pagó en efectivo"></details>
+      <div class="pwarn" id="pwarn" role="alert" hidden></div>
       <div class="sep"></div><button class="btn pri big full" data-a="p-save">${I.check} Guardar pago</button>`);
+    updPago();
   }
 };
 /* Pago guardado: confirmar por WhatsApp */
@@ -1109,6 +1141,14 @@ FLOWS.delpredio={start(){F.step='c';this.c()},c(){const d=get('predios',F.id);co
 FLOWS.delprop={start(){F.step='c';this.c()},c(){const p=prop(F.id);sheet(shead('¿Borrar '+esc(p.nombre)+'?')+'<p class="muted">Desaparece de la lista. Sus gastos y pagos siguen en la hoja como historial.</p><button class="btn danger big full" data-a="dp-ok">'+I.trash+' Sí, borrar</button>')}};
 
 /* ---------- Acciones ---------- */
+function pagoAviso(k,txt,si,no){const w=document.getElementById('pwarn');if(!w)return;w.innerHTML=`<p>${txt}</p><div class="row"><button class="btn pri" data-a="p-ok" data-k="${k}">${si}</button><button class="btn" data-a="p-fix" data-k="${k}">${no}</button></div>`;w.hidden=false;const b=w.querySelector('.btn.pri');if(b)b.focus()}
+function updPago(){const e=document.getElementById('mfmt');if(!e||!F||F.flow!=='pago')return;const t=get('inquilinos',F.tid);if(!t)return;const n=num(val('fmonto')),r=+t.renta||0;
+  if(!(n>0)){e.textContent='';e.className='hint';return}
+  if(r&&n>r*1.5){e.className='hint up';e.textContent=`Ojo: ${money(n)} es mucho más que su renta de ${money(r)}. Revisa que no sobre un cero.`;return}
+  if(F.esp&&n<F.esp){e.className='hint';e.textContent=`Es menos de ${money(F.esp)}: se guardará como abono y le quedarán ${money(F.esp-n)}.`;return}
+  e.className='hint';e.textContent=''}
+/* Monto con comas mientras se escribe: 65000 → 65,000 */
+function fmtMonto(i){const raw=i.value,c=raw.replace(/[^\d.]/g,''),k=c.indexOf('.');const ent=(k<0?c:c.slice(0,k)).replace(/^0+(?=\d)/,'').slice(0,9),dec=k<0?'':'.'+c.slice(k+1).replace(/\./g,'').slice(0,2);const f=(ent?Number(ent).toLocaleString('en-US'):(dec?'0':''))+dec;if(f!==raw)i.value=f}
 function parseMonto(){const n=num(val('fmonto'));if(!(n>0)||n>10000000){showErr('Escribe una cantidad válida.');return null}return Math.round(n*100)/100}
 function abrirWA(t,etapa,registrar){
   if(!canWA())return;
@@ -1167,9 +1207,20 @@ const ACT={
     if(F.fromProp){closeSheet();commit([{c:'gastos',r}],'Listo, quedó guardado');return}
     commit([{c:'gastos',r}],'Guardado: '+recName(r.propiedadId)+' · '+money(m));loteSig([r.id],mes)},
   'p-otro'(){closeSheet();startFlow('pago',{})},
+  'p-dia'(d,b){const f=document.getElementById('ffecha');if(!f)return;b.parentNode.querySelectorAll('.btn').forEach(x=>{x.classList.toggle('on',x===b);x.setAttribute('aria-pressed',x===b?'true':'false')});if(d.d==='otra'){f.hidden=false;f.focus()}else{f.hidden=true;f.value=d.d==='ayer'?addDays(today(),-1):today()}},
+  'p-ok'(d){if(d.k==='abono')F.abono=true;if(d.k==='alto')F.okAlto=true;if(d.k==='doble')F.okDoble=true;ACT['p-save']()},
+  'p-fix'(d){const w=document.getElementById('pwarn');if(w)w.hidden=true;if(d.k==='doble'){const x=document.querySelector('#sheet details.more');if(x){x.open=true;const s=document.getElementById('fmes');if(s)s.focus()}return}const i=document.getElementById('fmonto');if(i){i.focus();i.select()}},
   'p-quien'(d){F.tid=d.id;go('monto')},
   'p-save'(){const m=parseMonto();if(m==null)return;const t=get('inquilinos',F.tid);const st=estadoRenta(t);
-    const r={id:uid(),inquilinoId:t.id,propiedadId:t.propiedadId,mes:val('fmes')||(st?st.mes:curMonth()),fecha:val('ffecha')||today(),monto:m,nota:val('fnota')};
+    const mes=val('fmes')||(st?st.mes:curMonth()),renta=+t.renta||0,nm=esc(firstName(t.nombre));
+    const ps=list('pagos').filter(p=>p.inquilinoId===t.id&&p.mes===mes),solo=ps.length&&ps.every(esAbono);
+    const esp=solo?saldoMes(t,mes):renta;
+    if(ps.length&&!solo&&!F.okDoble)return pagoAviso('doble',`${nm} ya tiene registrada la renta de ${mesLargo(mes)} (${money(ps.reduce((a,p)=>a+(+p.monto||0),0))}). ¿Es un pago aparte?`,'Sí, guardar otro pago','Cambiar el mes');
+    if(renta&&m>renta*1.5&&!F.okAlto)return pagoAviso('alto',`Anotaste <b>${money(m)}</b> y su renta es de ${money(renta)}. ¿Está bien la cantidad?`,'Sí, está bien','Corregir monto');
+    let abono=!!solo;
+    if(!solo&&esp>0&&m<esp){if(F.abono==null)return pagoAviso('abono',`${nm} paga ${money(esp)} y anotaste <b>${money(m)}</b>. ¿Fue un abono? Le quedarían <b>${money(esp-m)}</b> pendientes de ${mesLargo(mes)}.`,'Sí, es un abono','Corregir monto');abono=F.abono}
+    const fe=val('ffecha')||today();if(fe>today())return showErr('La fecha de pago no puede ser después de hoy.');
+    const r={id:uid(),inquilinoId:t.id,propiedadId:t.propiedadId,mes,fecha:fe,monto:m,nota:(abono?ABONO:'')+val('fnota')};
     commit([{c:'pagos',r}],'Pago de '+firstName(t.nombre)+' guardado');F={flow:'pago',hist:[],tid:t.id,pg:r,step:'ok'};FLOWS.pago.ok()},
   'a-prop'(d){F.pid=d.id;go('datos')},
   'a-cfin'(d){const g=id=>{const e=document.getElementById(id);return e?e.value.trim():''};F.d=Object.assign({},F.d||{},{nombre:g('fnom'),telefono:g('ftel'),renta:g('fren'),diaPago:Number(g('fdia'))||undefined,fechaInicio:g('fini')||today(),fechaFin:'',notas:g('fnota')});if(d.n==='no'){F.durPrev=F.dur&&F.dur!=='ind'?F.dur:'12';F.dur='ind'}else F.dur=F.durPrev||'12';FLOWS.alta.datos()},
@@ -1398,7 +1449,7 @@ function render(){
 }
 
 function itemKey(x,M){switch(x.k){case'salida':return's|'+x.t.id+'|'+x.t.fechaBaja;case'contrato':return'c|'+x.t.id+'|'+x.t.fechaFin;case'predial':return'p|'+x.r.id+'|'+x.r.predialFecha;case'mant':return'm|'+x.m.id+'|'+x.m.fecha;case'aviso':return'a|'+x.t.id+'|'+x.st.etapa+'|'+x.st.mes;default:return'r|'+x.s+'|'+M}}
-function cobranza(){let n=0,monto=0;for(const t of activos()){const st=estadoRenta(t);if(st&&st.dias<=0){n++;monto+= +t.renta||0}}return{n,monto}}
+function cobranza(){let n=0,monto=0;for(const t of activos()){const st=estadoRenta(t);if(st&&st.dias<=0){n++;monto+=st.parcial?st.saldo:(+t.renta||0)}}return{n,monto}}
 function tuDia(){
   const items=[],M=curMonth(),hoy=today();
   for(const t of (canWA()?activos():[])){const st=estadoRenta(t);if(!st||!st.etapa)continue;const av=avisoDe(t,st);items.push({k:'aviso',t,st,done:!!av,av})}
@@ -1466,9 +1517,9 @@ const VIEWS={
     h+=`<section><button class="dia" data-a="dia"><span class="ic">${I.clock}</span><span class="it"><b>Tu día</b><span>${pend?pend+(pend===1?' cosa por hacer':' cosas por hacer'):'Todo al día'}</span></span>${pend?`<span class="badge" aria-label="${pend} pendientes">${pend}</span>`:`<span class="ic done">${I.check}</span>`}</button></section>`;
     {const cb=cobranza(),lib=props.filter(p=>!inqDe(p.id)).length;
       h+=`<section><div class="strip"><button class="sbox${cb.n?' warn':' ok'}" data-a="pago"><span class="k">Por cobrar</span><b>${cb.n?money(cb.monto):'Al corriente'}</b><span class="s">${cb.n?cb.n+' inquilino'+(cb.n===1?'':'s'):'Nadie debe renta'}</span></button><button class="sbox" data-a="pfil"><span class="k">Desocupadas</span><b>${lib}</b><span class="s">de ${props.length} propiedad${props.length===1?'':'es'}</span></button></div></section>`}
-    h+=`<section><div class="sh"><h2>¿Qué quieres registrar?</h2></div><div class="acts">
+    h+=`<section><div class="sh"><h2>¿Qué pasó hoy?</h2></div><div class="acts">
       <button class="act a-gasto" data-a="gasto"><span class="ic">${I.bolt}</span><span>Subir recibo<small>Luz, agua, gas, internet</small></span></button>
-      <button class="act a-pago" data-a="pago"><span class="ic">${I.cash}</span><span>Registrar pago</span></button>
+      <button class="act a-pago" data-a="pago"><span class="ic">${I.cash}</span><span>Registrar renta</span></button>
       <button class="act a-alta" data-a="alta"><span class="ic">${I.userPlus}</span><span>Dar de alta</span></button>
       <button class="act a-baja" data-a="baja"><span class="ic">${I.userMinus}</span><span>Dar de baja</span></button>
       <button class="act a-mant" data-a="mant"><span class="ic">${I.wrench}</span><span>Anotar mantenimiento</span></button>
@@ -1531,7 +1582,7 @@ function pdet(id){
   let h=shead(esc(p.nombre),`<span class="chip off">${esc(p.tipo)}${p.interior?' · Int. '+esc(p.interior):''}</span>${chipIncl(p)}${p.direccion?`<span class="chip off">${esc(p.direccion)}</span>`:''}`)+(p.notas?`<p class="muted" style="margin:-4px 2px 10px;font-style:italic">${esc(p.notas)}</p>`:'');
   if(t){
     h+=`<div class="box"><div class="ph"><h3>${esc(t.nombre)}</h3>${chipRenta(st)}</div><div class="muted">${money(t.renta)} al mes · paga el día ${esc(t.diaPago)} · desde el ${fechaLarga(t.fechaInicio)}</div><div class="muted">${t.telefono?'WhatsApp '+esc(t.telefono):'Sin WhatsApp registrado'}</div><div class="ps" style="margin-top:8px">${chipSalida(t)}${chipContrato(t)}</div>
-      <div class="sep"></div><div class="row">${canWA()?`<button class="btn wa" data-a="wa" data-id="${t.id}" ${st&&st.etapa?`data-e="${st.etapa}"`:''}> ${I.chat} Mensaje de renta</button>`:''}<button class="btn" data-a="pago" data-id="${t.id}">${I.cash} Registrar pago</button></div>
+      <div class="sep"></div><div class="row">${canWA()?`<button class="btn wa" data-a="wa" data-id="${t.id}" ${st&&st.etapa?`data-e="${st.etapa}"`:''}> ${I.chat} Mensaje de renta</button>`:''}<button class="btn" data-a="pago" data-id="${t.id}">${I.cash} Registrar renta</button></div>
       ${true?`<div class="sep"></div><div class="row"><button class="btn sm" data-a="edit" data-c="inquilinos" data-id="${t.id}">${I.edit} Corregir datos</button><button class="btn sm" data-a="renov" data-id="${t.id}">${I.refresh} Renovar contrato</button><button class="btn sm" data-a="baja" data-id="${t.id}">${I.userMinus} Dar de baja</button></div>`:''}</div>`;
   }else{
     h+=`<div class="box"><h3>Desocupada</h3><div class="muted">Renta sugerida ${money(p.renta)} · día de pago ${esc(p.diaPago)}</div><div class="sep"></div><button class="btn pri full" data-a="alta" data-id="${p.id}">${I.userPlus} Registrar inquilino</button></div>`;
@@ -1573,20 +1624,28 @@ function rentasMes(m){
   let esperado=0,cobrado=0,n=0;const falta=[];
   for(const t of list('inquilinos')){if(!prop(t.propiedadId))continue;const due=dueDate(m,Number(t.diaPago)||1);
     if(t.fechaInicio>due)continue;if(t.estado!=='activo'&&t.fechaBaja&&t.fechaBaja<due)continue;
-    n++;esperado+=+t.renta;const ps=list('pagos').filter(x=>x.inquilinoId===t.id&&x.mes===m);const s=ps.reduce((a,x)=>a+ +x.monto,0);cobrado+=s;if(!ps.length&&due<=today())falta.push(t)}
+    n++;esperado+=+t.renta;const ps=list('pagos').filter(x=>x.inquilinoId===t.id&&x.mes===m);const s=ps.reduce((a,x)=>a+ +x.monto,0);cobrado+=s;if((!ps.length||(ps.every(esAbono)&&s<(+t.renta||0)))&&due<=today())falta.push(t)}
   return{esperado,cobrado,falta,total:n};
 }
 function chart(endMes){
   const ms=[];for(let i=5;i>=0;i--)ms.push(addMonths(endMes,-i));
-  const tots=ms.map(x=>totalMes(x));const max=Math.max(1,...tots.map(t=>t.total));
-  const W=600,H=230,bw=60,gap=(W-40-bw*6)/5;
-  let g='';
-  ms.forEach((m,i)=>{const x=20+i*(bw+gap);let y=H-34;
-    for(const s of Object.keys(SERV)){const h=tots[i][s]/max*(H-80);if(h>0){y-=h;g+=`<rect x="${x}" y="${y}" width="${bw}" height="${h}" fill="${SCOL[s]}" rx="3"/>`}}
-    if(tots[i].total)g+=`<text x="${x+bw/2}" y="${y-8}" text-anchor="middle" font-size="17" font-weight="700" fill="#0F2340">${Math.round(tots[i].total/100)/10}k</text>`;
-    g+=`<text x="${x+bw/2}" y="${H-10}" text-anchor="middle" font-size="18" fill="${m===endMes?'#1A4772':'#4A5B75'}" font-weight="${m===endMes?800:500}">${mesCorto(m)}</text>`});
-  return`<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto" role="img" aria-label="Gastos de servicios de los últimos 6 meses"><line x1="10" x2="${W-10}" y1="${H-34}" y2="${H-34}" stroke="#DCE4EF" stroke-width="2"/>${g}</svg><div class="legend">${Object.keys(SERV).map(s=>`<span><i style="background:${SCOL[s]}"></i>${SERV[s].n}</span>`).join('')}</div>`;
+  const cur=curMonth(),tots=ms.map(x=>totalMes(x)),SV=Object.keys(SERV).filter(s=>tots.some(x=>x[s]>0));
+  if(!tots.some(x=>x.total>0))return`<p class="muted">Aún no hay recibos registrados de ${mesCorto(ms[0])} a ${mesCorto(ms[5])}. Cuando subas recibos aparecerán aquí; también puedes cambiar de mes arriba.</p>`;
+  const prev=tots.filter((x,i)=>ms[i]!==cur&&x.total>0),prom=prev.length?prev.reduce((a,x)=>a+x.total,0)/prev.length:0;
+  const enCurso=ms[5]===cur,ult=tots[5].total;
+  const resumenTxt=(enCurso?`En ${mesLargo(ms[5]).split(' ')[0]} llevas ${money(ult)} (el mes va en curso, faltan recibos).`:`En ${mesLargo(ms[5]).split(' ')[0]} pagaste ${money(ult)}.`)+(prom?` Promedio de los meses anteriores: ${money(Math.round(prom))}.`:'');
+  const max=Math.max(1,...tots.map(x=>x.total)),W=600,H=230,bw=60,gap=(W-40-bw*6)/5;let g='';
+  ms.forEach((m,i)=>{const x=20+i*(bw+gap),run=m===cur;let y=H-34;
+    for(const s of Object.keys(SERV)){const h=tots[i][s]/max*(H-80);if(h>0){y-=h;g+=`<rect x="${x}" y="${y}" width="${bw}" height="${h}" fill="${SCOL[s]}" rx="3"${run?' fill-opacity=".45"':''}/>`}}
+    if(tots[i].total)g+=`<text x="${x+bw/2}" y="${y-8}" text-anchor="middle" font-size="17" font-weight="600" fill="#12365A">${money(Math.round(tots[i].total))}</text>`;
+    g+=`<text x="${x+bw/2}" y="${H-12}" text-anchor="middle" font-size="18" fill="${run?'#1A4772':'#556579'}" font-weight="${run?600:500}">${mesCorto(m)}${run?'*':''}</text>`});
+  const svg=`<svg class="chsvg" viewBox="0 0 ${W} ${H}" style="width:100%;height:auto" role="img" aria-label="${esc(resumenTxt)}"><line x1="10" x2="${W-10}" y1="${H-34}" y2="${H-34}" stroke="#D3DBE6" stroke-width="2"/>${g}</svg><div class="legend chsvg">${SV.map(s=>`<span><i style="background:${SCOL[s]}"></i>${SERV[s].n}</span>`).join('')}${enCurso?'<span>* en curso</span>':''}</div>`;
+  const rows=ms.map((m,i)=>({m,x:tots[i],run:m===cur})).reverse();
+  const lista=`<div class="chlist">${rows.map(r=>`<div class="chrow${r.run?' run':''}"><div class="chm"><b>${mesLargo(r.m).split(' ')[0]}</b>${r.run?'<span class="chip off">en curso</span>':''}</div><div class="cht">${r.x.total?money(r.x.total):'<span class="muted">sin recibos</span>'}</div>${r.x.total?`<div class="chd">${SV.map(s=>SERV[s].n+' '+(r.x[s]?money(r.x[s]):'—')).join(' · ')}</div>`:''}</div>`).join('')}</div>`;
+  const tabla=`<details class="more chsvg"><summary class="btn sm">Ver en tabla</summary><table><tr><th>Mes</th>${SV.map(s=>`<th>${SERV[s].n}</th>`).join('')}<th>Total</th></tr>${rows.map(r=>`<tr><td style="text-transform:capitalize">${mesCorto(r.m)} ${r.m.slice(2,4)}${r.run?' (en curso)':''}</td>${SV.map(s=>`<td>${r.x[s]?money(r.x[s]):'—'}</td>`).join('')}<td><b>${r.x.total?money(r.x.total):'—'}</b></td></tr>`).join('')}</table></details>`;
+  return`<p class="phrase">${resumenTxt}</p>`+svg+lista+tabla;
 }
+function alHoy(m){if(m!==curMonth())return'';const[,mm,d]=today().split('-').map(Number);return` <span class="asof">· al ${d} ${MESES[mm-1].slice(0,3)}</span>`}
 function resumen(){
   const m=RMES,tm=totalMes(m),rm=rentasMes(m);
   const pares=new Set(list('gastos').filter(g=>g.mes===m).map(g=>g.propiedadId+'|'+g.servicio));
@@ -1599,18 +1658,18 @@ function resumen(){
   const dif=tp.total?(tmc.total-tp.total)/tp.total:null;
   const pct=rm.esperado?Math.min(100,Math.round(rm.cobrado/rm.esperado*100)):0;
   let h=`<div class="mnav"><button class="btn sm" data-a="mprev" aria-label="Mes anterior">${I.back}</button><b>${mesLargo(m)}</b><button class="btn sm" data-a="mnext" aria-label="Mes siguiente" ${m>=curMonth()?'disabled style="opacity:.4"':''}><span style="transform:rotate(180deg);display:flex">${I.back}</span></button></div><div class="grid2">`;
-  h+=`<div class="card"><div class="kl">Rentas cobradas</div><div class="kpi">${money(rm.cobrado)}</div><div class="muted">de ${money(rm.esperado)} esperados</div><div class="bar"><i style="width:${pct}%"></i></div><p class="phrase">${rm.falta.length?'Faltan '+rm.falta.length+' de '+rm.total+' inquilinos.':'Todos pagaron este mes.'}</p>${rm.falta.length&&m===curMonth()?`<button class="btn sm" data-a="pago" style="margin-top:8px">${I.cash} Ver quién falta</button>`:''}</div>`;
-  h+=`<div class="card"><div class="kl">Servicios del mes</div><div class="kpi">${money(tm.total)}</div><p class="phrase">${dif==null?'Aún no hay mes anterior para comparar.':Math.abs(dif)<0.03?'Casi igual que el mes pasado.':(dif>0?`<span class="up">Subió ${Math.round(dif*100)}%</span>`:`<span class="down">Bajó ${Math.round(-dif*100)}%</span>`)+' contra '+MESES[Number(addMonths(m,-1).slice(5))-1]+' en los mismos recibos ('+money(tp.total)+').'}</p><p class="muted small">${Object.keys(SERV).filter(s=>s!=='internet'||tm.internet>0).map(s=>SERV[s].n+' '+money(tm[s])).join(' · ')}</p></div>`;
+  h+=`<div class="card"><div class="kl">Rentas cobradas${alHoy(m)}</div><div class="kpi">${money(rm.cobrado)}</div><div class="muted">de ${money(rm.esperado)} esperados</div><div class="bar"><i style="width:${pct}%"></i></div><p class="phrase">${rm.falta.length?'Faltan '+rm.falta.length+' de '+rm.total+' inquilinos.':'Todos pagaron este mes.'}</p>${rm.falta.length&&m===curMonth()?`<button class="btn sm" data-a="pago" style="margin-top:8px">${I.cash} Ver quién falta</button>`:''}</div>`;
+  h+=`<div class="card"><div class="kl">Servicios del mes${alHoy(m)}</div><div class="kpi">${money(tm.total)}</div><p class="phrase">${dif==null?'Aún no hay mes anterior para comparar.':Math.abs(dif)<0.03?'Casi igual que el mes pasado.':(dif>0?`<span class="up">Subió ${Math.round(dif*100)}%</span>`:`<span class="down">Bajó ${Math.round(-dif*100)}%</span>`)+' contra '+MESES[Number(addMonths(m,-1).slice(5))-1]+' en los mismos recibos ('+money(tp.total)+').'}</p><p class="muted small">${Object.keys(SERV).filter(s=>tm[s]>0||list('propiedades').some(p=>hasServ(p,s))).map(s=>SERV[s].n+' '+(list('gastos').some(g=>g.mes===m&&g.servicio===s)?money(tm[s]):'sin registrar')).join(' · ')}</p></div>`;
   const mm=mantMes(m);
-  if(mm.n)h+=`<div class="card"><div class="kl">Mantenimientos</div><div class="kpi">${money(mm.total)}</div><p class="phrase">${mm.n} mantenimiento${mm.n>1?'s':''} en ${MESES[Number(m.slice(5))-1]}.</p></div>`;
-  h+=`<div class="card"><div class="kl">Te queda</div><div class="kpi">${money(rm.cobrado-tm.total-mm.total)}</div><p class="phrase">Rentas cobradas menos servicios${mm.n?' y mantenimientos':''} de ${MESES[Number(m.slice(5))-1]}.</p></div>`;
+  if(mm.n)h+=`<div class="card"><div class="kl">Mantenimientos${alHoy(m)}</div><div class="kpi">${money(mm.total)}</div><p class="phrase">${mm.n} mantenimiento${mm.n>1?'s':''} en ${MESES[Number(m.slice(5))-1]}.</p></div>`;
+  h+=`<div class="card"><div class="kl">Te queda${alHoy(m)}</div><div class="kpi">${money(rm.cobrado-tm.total-mm.total)}</div><p class="phrase">Rentas cobradas menos servicios${mm.n?' y mantenimientos':''} de ${MESES[Number(m.slice(5))-1]}.</p></div>`;
   h+=`<div class="card"><div class="kl">Para el próximo mes</div><div class="kpi">${proyN?money(proy):'—'}</div><p class="phrase">${proyN?'Es lo que normalmente pagas de servicios, según tus últimos recibos.':'Necesito al menos 2 meses de recibos para calcularlo.'}</p></div>`;
   h+='</div><div class="sep"></div>';
   h+=`<section class="card"><div class="kl">Lo que cambió</div><h2 style="font-size:22px;margin:4px 0 8px">${big.length?big.length+' recibo'+(big.length>1?'s':'')+' fuera de lo normal':'Todo dentro de lo normal'}</h2>`;
   for(const x of big){const k=x.p.id+'|'+x.s+'|'+m;const c=coms.find(c=>c.clave===k);const up=x.pct>0;
     h+=`<div class="chg"><span class="ic ${up?'late':'done'}">${up?I.up:I.down}</span><div class="it"><b>${SERV[x.s].n} · ${esc(x.p.nombre)}</b><span><span class="${up?'up':'down'}" style="font-weight:800">${up?'Subió':'Bajó'} ${Math.round(Math.abs(x.pct)*100)}%</span> · ${money(x.cur.monto)} contra lo normal de ${money(x.base)}</span>${c?`<div class="note">${I.note} ${esc(c.texto)}</div>`:''}<div class="sep" style="height:8px"></div><button class="btn sm" data-a="coment" data-k="${esc(k)}" data-t="${esc(SERV[x.s].n+' · '+x.p.nombre+' · '+mesLargo(m))}">${I.note} ${c?'Editar comentario':'Comentar'}</button></div></div>`}
   h+=`<p class="muted small" style="margin-top:10px">${normal?normal+' recibo'+(normal>1?'s':'')+' sin cambios importantes. ':''}${learn?'Aún aprendo de '+learn+' recibo'+(learn>1?'s':'')+' (necesito 2 meses previos). ':''}"Lo normal" es la mediana de los últimos 6 recibos de ese servicio en esa propiedad; marco los que se mueven 15% o más.</p></section><div class="sep"></div>`;
-  h+=`<section class="card"><div class="kl">Últimos 6 meses</div>${chart(m)}<details class="more"><summary class="btn sm">Ver más</summary><div class="sep"></div>${detalleTabla(m)}</details></section>`;
+  h+=`<section class="card"><div class="kl">Últimos 6 meses</div><h3 class="chq">¿Cuánto pagas de servicios al mes?</h3>${chart(m)}<details class="more"><summary class="btn sm">Ver por propiedad</summary><div class="sep"></div>${detalleTabla(m)}</details></section>`;
   return h;
 }
 function detalleTabla(m){
@@ -1689,7 +1748,7 @@ if(e.target.id==='fini'&&F&&F.flow==='alta'&&F.dur&&F.dur!=='otra'&&F.dur!=='ind
   if((e.target.id==='fini'||e.target.id==='ffin')&&F&&F.flow==='alta')updFinHint();
   if(e.target.id==='fvini'&&F&&F.flow==='renov'&&F.dur!=='otra'){const f=document.getElementById('ffin');if(f&&e.target.value)f.value=addMesesFecha(e.target.value,Number(F.dur));updRen()}
   if(e.target.id==='ffin'&&F&&F.flow==='renov')updRen()});
-document.addEventListener('input',e=>{if(e.target.id==='fau'&&F&&F.flow==='renov')updRen();if(e.target.id==='fmonto'&&F&&F.flow==='gasto'&&F.multi)updRep()});
+document.addEventListener('input',e=>{if(e.target.id==='fmonto'){fmtMonto(e.target);if(F&&F.flow==='pago'){F.abono=null;F.okAlto=false;const w=document.getElementById('pwarn');if(w)w.hidden=true;updPago()}}if(e.target.id==='fau'&&F&&F.flow==='renov')updRen();if(e.target.id==='fmonto'&&F&&F.flow==='gasto'&&F.multi)updRep()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){render();sync()}});
 setInterval(()=>{if(!document.hidden)sync()},60000);
 setInterval(renderHeader,30000);
