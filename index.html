@@ -19,7 +19,7 @@
 <title>Traza Casa</title>
 <style>
 :root{
-  --bg:#FFFFFF; --soft:#F6F8FB; --card:#F6F8FB; --ink:#12365A; --muted:#62748B; --line:#E7EBF1; --line2:#D3DBE6;
+  --bg:#FFFFFF; --soft:#F6F8FB; --card:#F6F8FB; --ink:#12365A; --muted:#556579; --line:#E7EBF1; --line2:#D3DBE6;
   --azul:#1A4772; --azul-d:#12365A; --azul-l:#EAF0F7; --azul-b:#C9D6E6;
   --oro:#BE900E; --oro-t:#7D5C06; --oro-l:#FAF3DC; --oro-b:#E3CF8E;
   --cielo:#2F6AA0; --cielo-l:#E4EEF8;
@@ -40,7 +40,7 @@ h1,h2,h3{margin:0;line-height:1.2}
 
 /* Encabezado */
 header.top{background:#fff;color:var(--ink);padding:calc(14px + env(safe-area-inset-top)) 20px 14px;position:relative;border-bottom:1px solid var(--line)}
-header.top::after{content:"";position:absolute;left:max(20px,calc((100% - 760px)/2));bottom:-1px;width:44px;height:2px;background:var(--oro)}
+
 .hrow{display:flex;align-items:center;gap:14px;max-width:760px;margin:0 auto}
 .logo{width:44px;height:44px;flex:none}
 .logo svg{width:44px;height:44px;stroke:none}
@@ -340,14 +340,40 @@ main{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
 .qtyb{flex:none;font-weight:800;font-size:18px;color:var(--teal);background:var(--teal-l);border-radius:12px;padding:4px 10px;margin-right:6px}
 .opt .chip{flex:none;font-size:14px;padding:3px 10px}.opt .it{flex:1;min-width:0}
 .opt:has(>.chip){display:grid;grid-template-columns:44px 1fr;column-gap:14px;row-gap:6px;align-items:center}.opt:has(>.chip)>.ic{grid-row:1/3;align-self:start}.opt:has(>.chip)>.chip{grid-column:2;justify-self:start}
+
+/* v1.7.13 — revisión de UI */
+header.top{padding:calc(10px + env(safe-area-inset-top)) 20px 10px}
+.logo,.logo svg{width:40px;height:40px}
+.brand{font-size:14px}.brand .clock{font-size:14px;font-weight:500;color:var(--muted)}.brand .clock:not(:empty)::before{content:"· "}
+.hello{white-space:normal;overflow:visible;font-size:21px;line-height:1.2}
+.item{display:grid;grid-template-columns:42px minmax(0,1fr) auto;column-gap:14px;row-gap:10px;align-items:start}
+.item>.ic{grid-column:1;grid-row:1}
+.item>.it{grid-column:2;grid-row:1}
+.item>.btn:not(.xb){grid-column:2;grid-row:2;justify-self:start}
+.item>.btn.xb{grid-column:3;grid-row:1;margin:-8px -10px 0 0;min-height:44px;min-width:44px}
+.item>.chip{grid-column:2}
+.it b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.item .it span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.item .btn[data-a="pred-pag"]{background:#fff;border:1.5px solid var(--verde);color:var(--verde)}
+.acts{grid-template-columns:1fr 1fr}
+.acts .act:not(.a-gasto){flex-direction:column;align-items:flex-start;justify-content:center;gap:8px;min-height:84px;padding:12px 14px;font-size:17px;line-height:1.2;white-space:nowrap}
+.acts .act:not(.a-gasto) .ic{width:34px;height:34px}.acts .act:not(.a-gasto) .ic svg{width:19px;height:19px}
+.acts:has(.a-gasto) .act:last-child:nth-child(odd){grid-column:auto}
+@media (max-width:699px){.acts:has(.a-gasto) .act:last-child:nth-child(even){grid-column:1/-1}}
+@media (max-width:480px){.brand{font-size:0}.brand .clock{font-size:14px}.brand .clock:not(:empty)::before{content:none}}
+.filters{-webkit-mask-image:linear-gradient(90deg,#000 85%,transparent);mask-image:linear-gradient(90deg,#000 85%,transparent);padding-right:40px}
+nav.tabs{justify-content:center}
+nav.tabs button{max-width:190px}
+@media (min-width:700px){.acts{grid-template-columns:repeat(4,1fr)}}
 </style>
+<meta name="color-scheme" content="only light">
 </head>
 <body>
 <div class="demo" id="demoBar" hidden>Modo demostración · los datos son de ejemplo y no se guardan</div>
 <header class="top">
   <div class="hrow">
     <div class="logo" aria-hidden="true"><svg viewBox="0 0 64 64"><rect x="1" y="1" width="62" height="62" rx="16" fill="#FFFFFF" stroke="#BE900E" stroke-width="2"/><g transform="translate(6.80 25.80)"><polyline points="0.00,13.00 27.60,0.00 44.50,12.00 44.50,15.00" fill="none" stroke="#1A4772" stroke-width="2.2" stroke-linejoin="miter"/><path transform="scale(1.0)" d="M44.6 -2.5999999999999996Q45.528 2.2720000000000002 50.4 3.2Q45.528 4.128 44.6 9.0Q43.672000000000004 4.128 38.800000000000004 3.2Q43.672000000000004 2.2720000000000002 44.6 -2.5999999999999996Z" fill="#BE900E"/></g></svg></div>
-    <div class="htxt"><div class="brand">Traza Casa</div><div class="hello" id="hello">Hola</div><div class="clock" id="clock"></div></div>
+    <div class="htxt"><div class="brand">Traza Casa <span class="clock" id="clock"></span></div><div class="hello" id="hello">Hola</div></div>
     <button class="gear" data-a="ajustes" aria-label="Ajustes"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
   </div>
 </header>
@@ -358,7 +384,7 @@ main{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
 
 <script>
 'use strict';
-const VER='1.7.12', TZ='America/Mexico_City', LSK='trazacasa:v1';
+const VER='1.7.13', TZ='America/Mexico_City', LSK='trazacasa:v1';
 const DEMO=new URLSearchParams(location.search).has('demo');
 const COLS={
   predios:['nombre','direccion','predialMonto','predialFecha','predialClave','predialPagado','notas','incluidos'],
@@ -691,9 +717,9 @@ function toast(msg,undo,bad){
   window.addEventListener('pointerup',fin);window.addEventListener('pointercancel',fin)})();
 /* ---------- Ventanas paso a paso ---------- */
 let F=null;
-function sheet(html){const w=$('#sheet');w.innerHTML='<div class="sheet" role="dialog" aria-modal="true">'+html+'</div>';w.hidden=false;w.firstChild.scrollTop=0;const f=w.querySelector('[data-focus]');if(f)setTimeout(()=>{try{f.focus()}catch(e){}},260)}
+function sheet(html){html=html.replace('§CERRAR§',/<(input|textarea|select)\b/.test(html)?'Cancelar':'Cerrar');const w=$('#sheet');w.innerHTML='<div class="sheet" role="dialog" aria-modal="true">'+html+'</div>';w.hidden=false;w.firstChild.scrollTop=0;const f=w.querySelector('[data-focus]');if(f)setTimeout(()=>{try{f.focus()}catch(e){}},260)}
 function closeSheet(){$('#sheet').hidden=true;$('#sheet').innerHTML='';F=null}
-function shead(q,ctx){return`<div class="shead">${F&&F.hist&&F.hist.length?`<button class="btn sm" data-a="back">${I.back} Regresar</button>`:'<span></span>'}<button class="btn sm" data-a="close">${I.x} Cancelar</button></div><h2 class="q">${q}</h2>${ctx?'<div class="ctx">'+ctx+'</div>':''}`}
+function shead(q,ctx){return`<div class="shead">${F&&F.hist&&F.hist.length?`<button class="btn sm" data-a="back">${I.back} Regresar</button>`:'<span></span>'}<button class="btn sm" data-a="close">${I.x} §CERRAR§</button></div><h2 class="q">${q}</h2>${ctx?'<div class="ctx">'+ctx+'</div>':''}`}
 function startFlow(name,init){F=Object.assign({flow:name,hist:[],step:'start'},init||{});FLOWS[name].start()}
 function go(step){F.hist.push(F.step);F.step=step;FLOWS[F.flow][step]()}
 function back(){if(!F||!F.hist.length)return closeSheet();F.step=F.hist.pop();FLOWS[F.flow][F.step]()}
@@ -1309,7 +1335,7 @@ let PFIL=false,TAB='inicio',HF='todo',HP='todo',HV='',HPR='todo',HOPEN=false,HLI
 function renderStatus(){
   const el=$('#status');if(!el)return;
   let cls='',txt='',btn='';
-  if(DEMO){cls='warn';txt='Demostración: los cambios no se guardan'}
+  if(DEMO){el.hidden=true;return}
   else if(!S.conn){cls='off';txt='Este teléfono aún no está conectado';btn=`<button class="btn sm" data-a="ajustes">Conectar</button>`}
   else if(syncing){cls='warn';txt='Guardando…'}
   else if(S.status==='pending'){cls='warn';txt='Esperando que el propietario apruebe este teléfono';btn=`<button class="btn sm" data-a="sync">${I.refresh} Revisar</button>`}
@@ -1373,7 +1399,7 @@ function itemHtml0(x){
   if(x.k==='salida'){const late=x.dias<0,p=prop(x.t.propiedadId)||{},n=invDe(x.t.propiedadId,'en').length;const when=late?'Debió salir hace '+dd(-x.dias):x.dias===0?'Sale hoy':x.dias===1?'Sale mañana':'Sale en '+dd(x.dias)+' ('+fechaLarga(x.t.fechaBaja)+')';
     return`<div class="item"><div class="ic ${late||x.dias===0?'late':'wait'}">${I.userMinus}</div><div class="it"><b>Sale ${esc(firstName(x.t.nombre))}: revisa el inventario</b><span>${esc(p.nombre||'')} · ${when}${n?' · '+n+' artículo'+(n>1?'s':''):''}</span></div><button class="btn sm" data-a="baja" data-id="${x.t.id}">Dar de baja</button></div>`}
   if(x.k==='predial'){const late=x.dias<0;const when=late?'Venció hace '+dd(-x.dias):x.dias===0?'Vence hoy':'Vence en '+dd(x.dias)+' ('+fechaLarga(x.r.predialFecha)+')';
-    return`<div class="item"><div class="ic ${late?'late':'wait'}">${I.home}</div><div class="it"><b>Predial de ${esc(x.n)}</b><span>${x.r.predialMonto?money(x.r.predialMonto)+' · ':''}${when}</span></div><button class="btn sm" data-a="pred-pag" data-c="${x.c}" data-id="${x.r.id}">${I.check} Ya pagué</button></div>`}
+    return`<div class="item"><div class="ic ${late?'late':'wait'}">${I.home}</div><div class="it"><b>Predial de ${esc(x.n)}</b><span>${x.r.predialMonto?money(x.r.predialMonto)+' · ':''}${when}</span></div><button class="btn sm" data-a="pred-pag" data-c="${x.c}" data-id="${x.r.id}">Ya pagué</button></div>`}
   if(x.k==='contrato'){const late=x.dias<0;const p=prop(x.t.propiedadId)||{};const when=late?'Venció hace '+dd(-x.dias):x.dias===0?'Vence hoy':'Vence en '+dd(x.dias)+' ('+fechaLarga(x.t.fechaFin)+')';
     return`<div class="item"><div class="ic ${late?'late':'wait'}">${I.note}</div><div class="it"><b>Contrato de ${esc(firstName(x.t.nombre))}</b><span>${esc(p.nombre||'')} · ${when}</span></div><button class="btn sm" data-a="renov" data-id="${x.t.id}">Renovar</button></div>`}
   if(x.k==='mant'){const late=x.dias<0;const when=late?'Era hace '+dd(-x.dias):x.dias===0?'Hoy':x.dias===1?'Mañana':'En '+dd(x.dias);
