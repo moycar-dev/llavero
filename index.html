@@ -441,6 +441,72 @@ body{line-height:1.5}
 nav.tabs button.on::before{transition:none}
 .sheet{animation-duration:200ms}
 @media (prefers-reduced-motion:reduce){.act,.gear[data-tip]::after{transition:none}.act:active{transform:none}*{scroll-behavior:auto}}
+
+/* ===== Tablero de llaves (dirección visual) ===== */
+:root{--pizarra:#EDF1F5;--laton:#BE900E}
+.status:has(:empty){display:none}
+.mes{margin:6px 0 14px}
+.mesn{font-family:var(--serif);font-weight:600;font-size:40px;line-height:1.05;letter-spacing:-.01em;margin:0;color:var(--ink)}
+.mesc{margin:6px 0 0;font-size:18px;color:var(--muted)}.mesc b{font-family:var(--serif);font-weight:600;color:var(--ink);font-size:22px;font-variant-numeric:lining-nums tabular-nums}
+.tablero{background:var(--pizarra);border-radius:20px;padding:18px 14px 14px;margin:0 -4px 16px}
+.tags{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 10px}
+.tag{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px;min-height:96px;padding:30px 6px 10px;background:#fff;border:0;border-radius:10px 10px 14px 14px;box-shadow:0 1px 0 rgba(18,54,90,.10),0 0 0 1px rgba(18,54,90,.06);color:var(--ink);font:inherit;cursor:pointer}
+.tag .ring{position:absolute;top:9px;left:50%;width:16px;height:16px;margin-left:-8px;border-radius:50%;background:var(--pizarra);box-shadow:0 0 0 3px var(--azul)}
+.tag b{font-size:18px;font-weight:600;line-height:1.2;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tag span:last-child{font-size:14px;line-height:1.25;color:var(--muted)}
+.tag.late .ring{box-shadow:0 0 0 3px var(--rojo)}.tag.late span:last-child{color:var(--rojo);font-weight:600}
+.tag.soon .ring{box-shadow:0 0 0 3px var(--laton)}.tag.soon span:last-child{color:var(--oro-t);font-weight:600}
+.tag.more .ring{box-shadow:0 0 0 3px var(--line2)}
+.tag:active{transform:translateY(1px)}
+.falta{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 18px}
+.falta p{margin:0;font-size:19px}.falta .btn{flex:none;min-height:48px;padding:8px 16px;border-radius:12px}
+.menu{display:block;border-top:1px solid var(--line);margin:0 0 6px}
+.mrow{display:flex;align-items:center;gap:14px;width:100%;min-height:58px;padding:10px 2px;background:none;border:0;border-bottom:1px solid var(--line);text-align:left;font:inherit;color:var(--ink)}
+.mrow .mi{display:flex;color:var(--azul)}.mrow .mi svg{width:22px;height:22px}
+.mrow .mt{flex:1;font-size:19px;font-weight:500}
+.mrow .mv{font-size:16px;color:var(--muted)}.mrow .mv.hot{color:var(--rojo);font-weight:600}
+.mrow .chev{color:var(--line2)}
+.mh{font-family:var(--serif);font-weight:600;font-size:24px;margin:22px 0 4px}
+.pie{display:flex;justify-content:space-between;gap:12px;margin:14px 2px 0}
+.lnk{background:none;border:0;padding:12px 0;font:inherit;font-size:17px;color:var(--azul);text-decoration:underline;text-underline-offset:3px;min-height:48px}
+.plist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;background:var(--pizarra);border-radius:20px;padding:14px}
+.pcard.ptag{position:relative;border-left:0;background:#fff;border-radius:10px 10px 14px 14px;box-shadow:0 1px 0 rgba(18,54,90,.10),0 0 0 1px rgba(18,54,90,.06);padding:34px 14px 14px;margin:0}
+.pcard.ptag .ring{position:absolute;top:11px;left:50%;width:16px;height:16px;margin-left:-8px;border-radius:50%;background:var(--pizarra);box-shadow:0 0 0 3px var(--azul)}
+.pcard.ptag.late .ring{box-shadow:0 0 0 3px var(--rojo)}.pcard.ptag.soon .ring{box-shadow:0 0 0 3px var(--laton)}.pcard.ptag.free .ring{box-shadow:0 0 0 3px var(--line2)}
+.pcard.ptag .pn{font-family:var(--serif);font-size:21px;font-weight:600;line-height:1.15;margin-bottom:6px}
+.pcard.ptag .pt{font-size:16px;margin:0;color:var(--muted)}
+.pest{margin-top:8px;font-size:16px;font-weight:600;color:var(--azul)}
+.ptag.late .pest{color:var(--rojo)}.ptag.soon .pest{color:var(--oro-t)}.ptag.free .pest{color:var(--muted)}
+.pcard.ptag .ps{margin-top:6px}.pcard.ptag .chip{background:none;padding:0;color:var(--muted);font-weight:500;white-space:normal;text-align:left}
+@media (max-width:360px){.tags{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:599px){.plist{grid-template-columns:1fr}.pcard.ptag{padding:16px 16px 16px 54px;border-radius:14px 10px 10px 14px}.pcard.ptag .ring{top:50%;left:20px;margin:-8px 0 0 0}.pcard.ptag .pn{font-size:22px}}
+/* edificios en la misma línea visual */
+.bhead{background:#fff!important;box-shadow:0 0 0 1px var(--line)!important;border:0!important}.bhead .bn{font-family:var(--serif);font-weight:600!important;font-size:22px!important;color:var(--ink)!important}.bhead .cnt,.bhead .chev{color:var(--muted)!important}.bld{background:none!important;border:0!important}
+/* botones: rectángulo redondeado, no píldora */
+.btn{border-radius:12px}.filters .btn{border-radius:10px}.filters .btn.on{background:var(--azul);border-color:var(--azul)}
+/* encabezado sin saludo de plantilla: marca + fecha */
+.hello{display:none}.brand{font-family:var(--serif);font-size:21px;font-weight:600;color:var(--ink)}.brand .brn{display:inline!important}.brand .clock{display:block;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:15px;font-weight:400;color:var(--muted)}.brand .clock:not(:empty)::before{content:none!important}
+@media (min-width:700px){.tags{grid-template-columns:repeat(5,minmax(0,1fr))}.plist{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (prefers-reduced-motion:reduce){.tag:active{transform:none}}
+
+/* ===== Tablero de llaves: resto de la app ===== */
+.mrow .mt small{display:block;font-size:15px;font-weight:400;color:var(--muted)}
+.status{background:none;padding:0 2px;margin:0 0 10px}
+.card,.box,.opt,.dia,.sbox{background:#fff;box-shadow:inset 0 0 0 1px var(--line)}
+.card{border-radius:16px}.box{border-radius:14px}.opt{border-radius:12px}
+.opt:active{background:var(--azul-l)}
+.opt.sel{background:var(--azul-l);box-shadow:inset 0 0 0 2px var(--azul)}
+.li .ic,.opt .ic,.item .ic,.dia .ic{background:none!important;box-shadow:none!important;width:30px;justify-content:flex-start}
+.ic.late{color:var(--rojo)!important}.ic.wait{color:var(--oro-t)!important}.ic.done{color:var(--azul)!important}
+.s-luz,.s-agua,.s-gas,.s-internet,.s-mant,.s-inv,.s-pago,.s-inq,.s-aviso{background:none!important;color:var(--azul)!important}
+main .card:has(>.li){padding:4px 18px}
+.kl{font-size:16px;font-weight:500;color:var(--muted)}
+.kpi{color:var(--ink)}
+.bar{height:8px;background:var(--pizarra)}
+.chip.info,.chip.off{background:var(--pizarra);color:var(--ink);font-weight:500}
+.sheet{border-radius:22px 22px 0 0}
+.q{font-size:28px}
+.badge{border-radius:8px}
 </style>
 <meta name="color-scheme" content="only light">
 </head>
@@ -460,7 +526,7 @@ nav.tabs button.on::before{transition:none}
 
 <script>
 'use strict';
-const VER='1.7.18', TZ='America/Mexico_City', LSK='trazacasa:v1';
+const VER='1.8.0', TZ='America/Mexico_City', LSK='trazacasa:v1';
 const DEMO=new URLSearchParams(location.search).has('demo');
 const COLS={
   predios:['nombre','direccion','predialMonto','predialFecha','predialClave','predialPagado','notas','incluidos'],
@@ -1557,24 +1623,31 @@ const VIEWS={
       h+=`<section class="card empty"><div class="ic">${I.key}</div><h2>Empecemos con tus propiedades</h2><p class="muted">Agrega cada casa o departamento que rentas. Después registras a tus inquilinos y sus recibos.</p><button class="btn pri big full" data-a="newprop">${I.plus} Agregar propiedad</button></section>`;
       return h;
     }
-    const it=tuDia(),pend=it.filter(x=>!x.done).length;
-    h+=`<section><button class="dia" data-a="dia"><span class="ic">${I.clock}</span><span class="it"><b>Tu día</b><span>${pend?pend+(pend===1?' cosa por hacer':' cosas por hacer'):'Todo al día'}</span></span>${pend?`<span class="badge" aria-label="${pend} pendientes">${pend}</span>`:`<span class="ic done">${I.check}</span>`}</button></section>`;
-    {const cb=cobranza(),lib=props.filter(p=>!inqDe(p.id)).length;
-      h+=`<section><div class="strip"><button class="sbox${cb.n?' warn':' ok'}" data-a="pago"><span class="k">Por cobrar</span><b>${cb.n?money(cb.monto):'Al corriente'}</b><span class="s">${cb.n?cb.n+' inquilino'+(cb.n===1?'':'s'):'Nadie debe renta'}</span></button><button class="sbox" data-a="pfil"><span class="k">Desocupadas</span><b>${lib}</b><span class="s">de ${props.length} propiedad${props.length===1?'':'es'}</span></button></div></section>`}
-    h+=`<section><div class="sh"><h2>¿Qué pasó hoy?</h2></div><div class="acts">
-      <button class="act a-gasto" data-a="gasto"><span class="ic">${I.bolt}</span><span>Subir recibo<small>Luz, agua, gas, internet</small></span></button>
-      <button class="act a-pago" data-a="pago"><span class="ic">${I.cash}</span><span>Registrar renta</span></button>
-      <button class="act a-alta" data-a="alta"><span class="ic">${I.userPlus}</span><span>Dar de alta</span></button>
-      <button class="act a-baja" data-a="baja"><span class="ic">${I.userMinus}</span><span>Dar de baja</span></button>
-      <button class="act a-mant" data-a="mant"><span class="ic">${I.wrench}</span><span>Anotar mantenimiento</span></button>
-    </div></section>`;
-    h+=`<section><button class="dia" data-a="tab" data-t="hist"><span class="ic">${I.list}</span><span class="it"><b>Historial</b><span>Revisa tus recibos, pagos y avisos</span></span><span class="chev">${I.back}</span></button></section>`;
+    const M=curMonth(),rm=rentasMes(M),it=tuDia(),pend=it.filter(x=>!x.done).length;
+    const ts=activos().map(t=>({t,st:estadoRenta(t)})).map(x=>{const d=x.st?x.st.dias:99;x.k=!x.st||d>15?'ok':d<0?'late':d<=5?'soon':'ok';x.o={late:0,soon:1,ok:2}[x.k]+(x.st?x.st.dias/1000:0.9);return x}).sort((a,b)=>a.o-b.o);
+    const tagTxt=x=>x.k==='late'?(x.st.parcial?'Le faltan '+money(x.st.saldo):'Debe '+(-x.st.dias)+' día'+(x.st.dias===-1?'':'s')):x.k==='soon'?(x.st.dias===0?'Paga hoy':'Paga en '+x.st.dias+' día'+(x.st.dias===1?'':'s')):'Al corriente';
+    const MAXT=9,vis=ts.slice(0,MAXT),resto=ts.length-vis.length;
+    h+=`<section class="mes"><h1 class="mesn">${(m=>m.charAt(0).toUpperCase()+m.slice(1))(mesLargo(M).split(' ')[0])}</h1><p class="mesc">Cobrado <b>${money(rm.cobrado)}</b> de ${money(rm.esperado)}</p></section>`;
+    h+=`<section class="tablero" aria-label="Rentas de este mes"><div class="tags">${vis.map(x=>`<button class="tag ${x.k}" data-a="pago" data-id="${x.t.id}" aria-label="${esc(x.t.nombre)}: ${tagTxt(x)}"><span class="ring" aria-hidden="true"></span><b>${esc(firstName(x.t.nombre))}</b><span>${tagTxt(x)}</span></button>`).join('')}${resto>0?`<button class="tag more" data-a="tab" data-t="props"><span class="ring" aria-hidden="true"></span><b>${resto} más</b><span>Ver todos</span></button>`:''}</div></section>`;
+    const late=ts.filter(x=>x.k==='late');
+    if(late.length){const x=late[0];h+=`<section class="falta"><p>${late.length===1?`<b>${esc(firstName(x.t.nombre))}</b> debe ${money(x.st.parcial?x.st.saldo:x.t.renta)}`:`<b>${late.length} inquilinos</b> deben renta`}</p><button class="btn pri" data-a="pago"${late.length===1?` data-id="${x.t.id}"`:''}>${I.cash} Registrar renta</button></section>`}
+    h+=`<nav class="menu" aria-label="Pendientes"><button class="mrow" data-a="dia"><span class="mi">${I.clock}</span><span class="mt">Tu día</span><span class="mv${pend?' hot':''}">${pend?pend+(pend===1?' pendiente':' pendientes'):'Todo al día'}</span><span class="chev">${I.back}</span></button></nav>`;
+    h+=`<h2 class="mh">Registrar</h2><nav class="menu" aria-label="Registrar">
+      <button class="mrow" data-a="gasto"><span class="mi">${I.bolt}</span><span class="mt">Subir recibo <small>luz, agua, gas, internet</small></span><span class="chev">${I.back}</span></button>
+      <button class="mrow" data-a="pago"><span class="mi">${I.cash}</span><span class="mt">Renta</span><span class="chev">${I.back}</span></button>
+      <button class="mrow" data-a="alta"><span class="mi">${I.userPlus}</span><span class="mt">Alta de inquilino</span><span class="chev">${I.back}</span></button>
+      <button class="mrow" data-a="baja"><span class="mi">${I.userMinus}</span><span class="mt">Baja de inquilino</span><span class="chev">${I.back}</span></button>
+      <button class="mrow" data-a="mant"><span class="mi">${I.wrench}</span><span class="mt">Mantenimiento</span><span class="chev">${I.back}</span></button>
+    </nav>`;
+    {const lib=props.filter(p=>!inqDe(p.id)).length;if(lib)h+=`<p class="pie"><button class="lnk" data-a="pfil">${lib} propiedad${lib===1?'':'es'} desocupada${lib===1?'':'s'}</button> <button class="lnk" data-a="tab" data-t="hist">Ver historial</button></p>`;else h+=`<p class="pie"><button class="lnk" data-a="tab" data-t="hist">Ver historial</button></p>`}
     return h;
   },
   props(){
     const ps=propsOrd();const occ=ps.filter(p=>inqDe(p.id)).length;
     const card=p=>{const t=inqDe(p.id);const st=t?estadoRenta(t):null;
-      return`<button class="pcard" data-a="pdet" data-id="${p.id}"><div class="ph"><span class="ptype">${esc(p.tipo)}${p.interior?' · Int. '+esc(p.interior):''}</span>${t?'<span class="chip info">Rentada</span>':'<span class="chip off">Desocupada</span>'}</div><div class="pn">${esc(p.nombre)}</div>${p.notas?`<div class="pt" style="font-style:italic">${esc(p.notas)}</div>`:''}<div class="pt">${t?esc(t.nombre)+' · '+money(t.renta)+' al mes':'Sin inquilino · renta sugerida '+money(p.renta)}</div>${t?`<div class="ps">${chipRenta(st)}${chipContrato(t)}</div>`:''}${invDe(p.id,'en').length?`<div class="small muted" style="margin-top:8px">${invDe(p.id,'en').length} en inventario</div>`:''}</button>`};
+      const k=!t?'free':!st||st.dias>15?'ok':st.dias<0?'late':st.dias<=5?'soon':'ok';
+      const est=!t?'Desocupada':k==='late'?(st.parcial?'Le faltan '+money(st.saldo):'Atrasada '+(-st.dias)+' día'+(st.dias===-1?'':'s')):k==='soon'?(st.dias===0?'Paga hoy':'Paga en '+st.dias+' día'+(st.dias===1?'':'s')):'Al corriente';
+      return`<button class="pcard ptag ${k}" data-a="pdet" data-id="${p.id}"><span class="ring" aria-hidden="true"></span><div class="pn">${esc(p.nombre)}</div><div class="pt">${t?esc(t.nombre):'Sin inquilino'}</div><div class="pt">${money(t?t.renta:p.renta)} al mes${t?'':' (sugerida)'}</div><div class="pest">${est}</div>${t?`<div class="ps">${chipContrato(t)}</div>`:''}</button>`};
     if(PFIL){const lib=ps.filter(p=>!inqDe(p.id));return`<section><div class="sh"><h2>Desocupadas (${lib.length})</h2><button class="btn sm" data-a="pfil-off">Ver todas</button></div>`+(lib.length?'<div class="plist">'+lib.map(card).join('')+'</div>':'<div class="card empty"><p class="muted">No hay propiedades desocupadas.</p></div>')+'</section>'}
     const predios=list('predios').sort((a,b)=>a.nombre.localeCompare(b.nombre,'es',{numeric:true}));
     const solos=ps.filter(p=>!p.predioId||!get('predios',p.predioId));
