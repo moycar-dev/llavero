@@ -6,10 +6,10 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src https://script.google.com https://script.googleusercontent.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow, noarchive">
-<meta name="theme-color" content="#12365A">
+<meta name="theme-color" content="#F2F2F7">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Traza Casa">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
@@ -507,6 +507,68 @@ main .card:has(>.li){padding:4px 18px}
 .sheet{border-radius:22px 22px 0 0}
 .q{font-size:28px}
 .badge{border-radius:8px}
+
+/* ===== v1.9 · estilo iOS ===== */
+:root{--sf:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,"Segoe UI",Roboto,sans-serif;--sfr:ui-rounded,"SF Pro Rounded",-apple-system,BlinkMacSystemFont,system-ui,sans-serif;--serif:var(--sfr);--grouped:#F2F2F7;--sep:#D8DCE2;--gris:#5A616B}
+body{background:var(--grouped);font-family:var(--sf);font-size:19px}
+header.top{background:var(--grouped);border-bottom:0;padding:calc(10px + env(safe-area-inset-top)) 20px 4px}
+header.top .logo,header.top .brand .brn{display:none!important}
+.hrow{align-items:flex-end}
+.htxt{display:flex;flex-direction:column-reverse}
+.hello{display:block!important;font-family:var(--sf);font-size:36px;font-weight:700;letter-spacing:-.02em;line-height:1.15;color:var(--ink);white-space:nowrap}
+.brand{font-family:var(--sf)!important;font-size:17px!important;font-weight:500!important;color:var(--gris)!important}.brand .clock{display:block;font-size:17px!important;color:var(--gris)!important}
+.gear{align-self:center}
+main{background:var(--grouped);padding-top:12px}
+main[data-tab="props"] .in>section:first-of-type>.sh h2,main[data-tab="hist"] .in>section:first-of-type>.sh h2{display:none}
+main[data-tab="props"] .in>section:first-of-type>.sh,main[data-tab="hist"] .in>section:first-of-type>.sh{justify-content:flex-start}
+/* tarjeta del mes */
+.hero{display:flex;flex-direction:column;align-items:stretch;gap:2px;width:100%;text-align:left;font:inherit;border:0;border-radius:22px;padding:20px 20px 18px;background:var(--azul);color:#fff;margin:0 0 14px;cursor:pointer}
+.hero .hk{font-size:18px;font-weight:600;color:#D9E3EE}
+.hero .hv{font-family:var(--sfr);font-size:46px;font-weight:700;line-height:1.1;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.hero .hs{font-size:18px;color:#D9E3EE}
+.hero .hbar{display:block;height:8px;border-radius:8px;background:rgba(255,255,255,.22);margin:14px 0 10px;overflow:hidden}.hero .hbar i{display:block;height:100%;border-radius:8px;background:#E7C25A}
+.hero .hf{display:flex;align-items:center;justify-content:space-between;font-size:18px;font-weight:600}
+.hero .hchev{display:flex;transform:scaleX(-1);opacity:.8}.hero .hchev svg{width:20px;height:20px}
+main .in.enter .hero .hbar i{transform-origin:left center;animation:grow var(--motion-300) var(--ease-out) var(--motion-100) both}
+/* acciones rápidas */
+.quick{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0 0 10px}
+.qb{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-height:116px;padding:16px;border:0;border-radius:18px;background:#fff;text-align:left;font:inherit;color:var(--ink);cursor:pointer}
+.qb:active{background:#E9EDF2}
+.qi{display:flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:12px;color:#fff;margin-bottom:8px}.qi svg{width:24px;height:24px}
+.qi-oro{background:#A87C0C}.qi-azul{background:var(--azul)}
+.qt{font-size:20px;font-weight:700;line-height:1.2}.qs{font-size:16px;color:var(--gris)}
+.morebtn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:52px;border:0;border-radius:14px;background:#fff;color:var(--azul);font:inherit;font-size:18px;font-weight:600;margin:0 0 22px}
+/* lista agrupada estilo iOS */
+.sech{font-family:var(--sf);font-size:22px;font-weight:700;margin:0 4px 8px;color:var(--ink)}
+.group{background:#fff;border-radius:14px;overflow:hidden;margin-bottom:22px}
+.gr{display:flex;align-items:center;gap:14px;width:100%;min-height:64px;padding:12px 16px;border:0;background:#fff;text-align:left;font:inherit;color:var(--ink);position:relative;cursor:pointer}
+.gr+.gr::before{content:"";position:absolute;top:0;left:62px;right:0;height:1px;background:var(--sep)}
+.gr:active{background:#E9EDF2}.gr.ok{cursor:default}
+.gi{flex:none;display:flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:9px;color:#fff}.gi svg{width:19px;height:19px}
+.gi-rojo{background:var(--rojo)}.gi-azul{background:var(--azul)}.gi-verde{background:#2E7D4F}
+.gr .ring{flex:none;width:22px;height:22px;margin:0 5px;border-radius:50%;background:#fff;box-shadow:inset 0 0 0 4px var(--azul)}
+.gr .ring.late{box-shadow:inset 0 0 0 4px var(--rojo)}.gr .ring.soon{box-shadow:inset 0 0 0 4px #A87C0C}
+.gt{flex:1;min-width:0;display:flex;flex-direction:column}.gt b{font-size:20px;font-weight:600}.gt span{font-size:17px;color:var(--gris)}
+.gr .chev{color:#B4BAC3;display:flex;transform:scaleX(-1)}.gr .badge{margin-right:2px}
+/* superficies del resto: blancas sobre gris agrupado, sin bordes */
+.card,.box,.opt,.dia,.sbox,.pcard.ptag,.bhead{box-shadow:none!important}
+.card{border-radius:16px}
+.plist{background:none;padding:0}
+.pcard.ptag{border-radius:16px}
+.sheet{background:var(--grouped)}.sheet .opt{background:#fff}
+.sheet .opt .ic{color:var(--azul)}
+/* barra de pestañas iOS: pegada al borde, sin flotar */
+nav.tabs{background:rgba(249,249,250,.98);border-top:1px solid var(--sep);box-shadow:none;padding-bottom:env(safe-area-inset-bottom)}
+nav.tabs button{min-height:58px;font-size:13px;font-weight:500;color:var(--gris);gap:2px}
+nav.tabs button svg{width:27px;height:27px}
+nav.tabs button.on{color:var(--azul);font-weight:600}
+nav.tabs button.on::before{display:none}
+/* textos más grandes */
+.it b{font-size:20px}.it span,.li .it span{font-size:17px}
+.kpi{font-family:var(--sfr);font-weight:700}
+.mnav b,.pcard.ptag .pn,.chq,.mh,.q,.sh h2{font-family:var(--sfr)!important;font-weight:700!important}
+.q{font-size:30px}
+@media (min-width:700px){.quick{grid-template-columns:1fr 1fr}}
 </style>
 <meta name="color-scheme" content="only light">
 </head>
@@ -526,7 +588,7 @@ main .card:has(>.li){padding:4px 18px}
 
 <script>
 'use strict';
-const VER='1.8.0', TZ='America/Mexico_City', LSK='trazacasa:v1';
+const VER='1.9.0', TZ='America/Mexico_City', LSK='trazacasa:v1';
 const DEMO=new URLSearchParams(location.search).has('demo');
 const COLS={
   predios:['nombre','direccion','predialMonto','predialFecha','predialClave','predialPagado','notas','incluidos'],
@@ -1308,6 +1370,7 @@ const ACT={
     if(F.fromProp){closeSheet();commit([{c:'gastos',r}],'Listo, quedó guardado');return}
     commit([{c:'gastos',r}],'Guardado: '+recName(r.propiedadId)+' · '+money(m));loteSig([r.id],mes)},
   'g-otro'(){Object.assign(F,{s:null,pid:null,sel:[],multi:false,exId:null,nuevo:false,okRaro:null,hist:[],step:'serv'});FLOWS.gasto.serv()},
+  'mas'(){sheet(shead('Más acciones')+`<div class="opts"><button class="opt" data-a="alta"><span class="ic">${I.userPlus}</span><span class="it">Alta de inquilino<span>Registrar a quien llega a rentar</span></span></button><button class="opt" data-a="baja"><span class="ic">${I.userMinus}</span><span class="it">Baja de inquilino<span>Quien deja la propiedad</span></span></button><button class="opt" data-a="mant"><span class="ic">${I.wrench}</span><span class="it">Mantenimiento<span>Arreglo hecho o por hacer</span></span></button><button class="opt" data-a="tab" data-t="hist"><span class="ic">${I.list}</span><span class="it">Historial<span>Recibos, pagos y avisos</span></span></button></div>`)},
   'p-otro'(){closeSheet();startFlow('pago',{})},
   'p-dia'(d,b){const f=document.getElementById('ffecha');if(!f)return;b.parentNode.querySelectorAll('.btn').forEach(x=>{x.classList.toggle('on',x===b);x.setAttribute('aria-pressed',x===b?'true':'false')});if(d.d==='otra'){f.hidden=false;f.focus()}else{f.hidden=true;f.value=d.d==='ayer'?addDays(today(),-1):today()}},
   'p-ok'(d){if(d.k==='raro'){F.okRaro=num(val('fmonto'));ACT['g-save']();return}if(d.k==='abono')F.abono=true;if(d.k==='alto')F.okAlto=true;if(d.k==='doble')F.okDoble=true;ACT['p-save']()},
@@ -1530,9 +1593,9 @@ function renderStatus(){
 function renderHeader(){
   const h=Number(fmtHr.format(new Date()))%24;
   const sal=h<12?'Buenos días':h<19?'Buenas tardes':'Buenas noches';
-  $('#hello').textContent=sal+(S.deviceName?', '+firstName(S.deviceName):'');
   const d=new Date();const f=new Intl.DateTimeFormat('es-MX',{timeZone:TZ,weekday:'long',day:'numeric',month:'long'}).format(d);
-  $('#clock').textContent=f.charAt(0).toUpperCase()+f.slice(1);
+  $('#hello').textContent={inicio:'Inicio',props:'Propiedades',hist:'Historial',resumen:'Resumen'}[TAB]||'Traza Casa';
+  $('#clock').textContent=TAB==='inicio'?f.charAt(0).toUpperCase()+f.slice(1):'';void sal;
 }
 function renderNav(){
   const tabs=[['inicio','Inicio','home'],['props','Propiedades','key'],['hist','Historial','list']];
@@ -1551,7 +1614,7 @@ function render(){
   $('#demoBar').hidden=!DEMO;
   renderHeader();
   const v=VIEWS[TAB]||VIEWS.inicio;
-  $('#main').innerHTML='<div class="in"><div class="status" id="status"></div>'+v()+'</div>';
+  $('#main').dataset.tab=TAB;$('#main').innerHTML='<div class="in"><div class="status" id="status"></div>'+v()+'</div>';
   renderStatus();renderNav();
   if(TAB!==LAST_TAB){LAST_TAB=TAB;entrar($('#main .in'))}
   if(F&&F.flow==='dia'&&!$('#sheet').hidden)diaSheet(true);
@@ -1624,22 +1687,15 @@ const VIEWS={
       return h;
     }
     const M=curMonth(),rm=rentasMes(M),it=tuDia(),pend=it.filter(x=>!x.done).length;
-    const ts=activos().map(t=>({t,st:estadoRenta(t)})).map(x=>{const d=x.st?x.st.dias:99;x.k=!x.st||d>15?'ok':d<0?'late':d<=5?'soon':'ok';x.o={late:0,soon:1,ok:2}[x.k]+(x.st?x.st.dias/1000:0.9);return x}).sort((a,b)=>a.o-b.o);
-    const tagTxt=x=>x.k==='late'?(x.st.parcial?'Le faltan '+money(x.st.saldo):'Debe '+(-x.st.dias)+' día'+(x.st.dias===-1?'':'s')):x.k==='soon'?(x.st.dias===0?'Paga hoy':'Paga en '+x.st.dias+' día'+(x.st.dias===1?'':'s')):'Al corriente';
-    const MAXT=9,vis=ts.slice(0,MAXT),resto=ts.length-vis.length;
-    h+=`<section class="mes"><h1 class="mesn">${(m=>m.charAt(0).toUpperCase()+m.slice(1))(mesLargo(M).split(' ')[0])}</h1><p class="mesc">Cobrado <b>${money(rm.cobrado)}</b> de ${money(rm.esperado)}</p></section>`;
-    h+=`<section class="tablero" aria-label="Rentas de este mes"><div class="tags">${vis.map(x=>`<button class="tag ${x.k}" data-a="pago" data-id="${x.t.id}" aria-label="${esc(x.t.nombre)}: ${tagTxt(x)}"><span class="ring" aria-hidden="true"></span><b>${esc(firstName(x.t.nombre))}</b><span>${tagTxt(x)}</span></button>`).join('')}${resto>0?`<button class="tag more" data-a="tab" data-t="props"><span class="ring" aria-hidden="true"></span><b>${resto} más</b><span>Ver todos</span></button>`:''}</div></section>`;
-    const late=ts.filter(x=>x.k==='late');
-    if(late.length){const x=late[0];h+=`<section class="falta"><p>${late.length===1?`<b>${esc(firstName(x.t.nombre))}</b> debe ${money(x.st.parcial?x.st.saldo:x.t.renta)}`:`<b>${late.length} inquilinos</b> deben renta`}</p><button class="btn pri" data-a="pago"${late.length===1?` data-id="${x.t.id}"`:''}>${I.cash} Registrar renta</button></section>`}
-    h+=`<nav class="menu" aria-label="Pendientes"><button class="mrow" data-a="dia"><span class="mi">${I.clock}</span><span class="mt">Tu día</span><span class="mv${pend?' hot':''}">${pend?pend+(pend===1?' pendiente':' pendientes'):'Todo al día'}</span><span class="chev">${I.back}</span></button></nav>`;
-    h+=`<h2 class="mh">Registrar</h2><nav class="menu" aria-label="Registrar">
-      <button class="mrow" data-a="gasto"><span class="mi">${I.bolt}</span><span class="mt">Subir recibo <small>luz, agua, gas, internet</small></span><span class="chev">${I.back}</span></button>
-      <button class="mrow" data-a="pago"><span class="mi">${I.cash}</span><span class="mt">Renta</span><span class="chev">${I.back}</span></button>
-      <button class="mrow" data-a="alta"><span class="mi">${I.userPlus}</span><span class="mt">Alta de inquilino</span><span class="chev">${I.back}</span></button>
-      <button class="mrow" data-a="baja"><span class="mi">${I.userMinus}</span><span class="mt">Baja de inquilino</span><span class="chev">${I.back}</span></button>
-      <button class="mrow" data-a="mant"><span class="mi">${I.wrench}</span><span class="mt">Mantenimiento</span><span class="chev">${I.back}</span></button>
-    </nav>`;
-    {const lib=props.filter(p=>!inqDe(p.id)).length;if(lib)h+=`<p class="pie"><button class="lnk" data-a="pfil">${lib} propiedad${lib===1?'':'es'} desocupada${lib===1?'':'s'}</button> <button class="lnk" data-a="tab" data-t="hist">Ver historial</button></p>`;else h+=`<p class="pie"><button class="lnk" data-a="tab" data-t="hist">Ver historial</button></p>`}
+    const pct=rm.esperado?Math.min(100,Math.round(rm.cobrado/rm.esperado*100)):0;
+    const mesN0=mesLargo(M).split(' ')[0];
+    const heroIn=`<span class="hk">Cobrado en ${mesN0}</span><span class="hv">${money(rm.cobrado)}</span><span class="hs">de ${money(rm.esperado)}</span><span class="hbar" aria-hidden="true"><i style="width:${pct}%"></i></span><span class="hf">${rm.falta.length?'Faltan '+rm.falta.length+' de '+rm.total+' inquilinos':'Todos pagaron este mes'}${isOwner()?`<span class="hchev">${I.back}</span>`:''}</span>`;
+    h+=isOwner()?`<button class="hero" data-a="tab" data-t="resumen" aria-label="Ver resumen de ${mesN0}">${heroIn}</button>`:`<section class="hero">${heroIn}</section>`;
+    h+=`<div class="quick"><button class="qb" data-a="gasto"><span class="qi qi-oro">${I.bolt}</span><span class="qt">Subir recibo</span><span class="qs">Luz, agua, gas</span></button><button class="qb" data-a="pago"><span class="qi qi-azul">${I.cash}</span><span class="qt">Registrar renta</span><span class="qs">Pago de un inquilino</span></button></div>`;
+    h+=`<button class="morebtn" data-a="mas">${I.plus} Más acciones</button>`;
+    const ts=activos().map(t=>({t,st:estadoRenta(t)})).filter(x=>x.st&&x.st.dias<=5).sort((a,b)=>a.st.dias-b.st.dias);
+    const row=x=>{const late=x.st.dias<0,m=money(x.st.parcial?x.st.saldo:x.t.renta);return`<button class="gr" data-a="pago" data-id="${x.t.id}"><span class="ring ${late?'late':'soon'}" aria-hidden="true"></span><span class="gt"><b>${esc(firstName(x.t.nombre))}</b><span>${late?'Debe '+m+', '+(-x.st.dias)+' día'+(x.st.dias===-1?'':'s')+' tarde':x.st.dias===0?'Paga hoy '+m:'Paga '+m+' en '+x.st.dias+' día'+(x.st.dias===1?'':'s')}</span></span><span class="chev">${I.back}</span></button>`};
+    h+=`<h2 class="sech">Pendientes</h2><div class="group"><button class="gr" data-a="dia"><span class="gi gi-rojo">${I.clock}</span><span class="gt"><b>Tu día</b><span>${pend?pend+(pend===1?' cosa por hacer':' cosas por hacer'):'Todo al día'}</span></span>${pend?`<span class="badge" aria-label="${pend} pendientes">${pend}</span>`:''}<span class="chev">${I.back}</span></button>${ts.slice(0,4).map(row).join('')}${ts.length>4?`<button class="gr" data-a="pago"><span class="gi gi-azul">${I.cash}</span><span class="gt"><b>${ts.length-4} más por cobrar</b></span><span class="chev">${I.back}</span></button>`:''}${ts.length?'':`<div class="gr ok"><span class="gi gi-verde">${I.check}</span><span class="gt"><b>Rentas al corriente</b><span>Nadie debe por ahora</span></span></div>`}</div>`;
     return h;
   },
   props(){
