@@ -624,6 +624,11 @@ nav.tabs{background:var(--soft);border-top:1px solid var(--line2);padding-bottom
 nav.tabs button{min-height:54px;justify-content:flex-start;padding-top:7px}
 main{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 html{background:var(--soft)}
+
+/* v1.9.11 · Por cobrar plegable (cerrado por defecto) */
+.gr.cobtog .chev{transform:scaleX(-1);transition:transform var(--motion-150) var(--ease-out)}
+.gr.cobtog .chev.open{transform:rotate(-90deg)}
+@media (prefers-reduced-motion:reduce){.gr.cobtog .chev{transition:none}}
 </style>
 <meta name="color-scheme" content="only light">
 </head>
@@ -643,7 +648,7 @@ html{background:var(--soft)}
 
 <script>
 'use strict';
-const VER='1.9.10', TZ='America/Mexico_City', LSK='trazacasa:v1';
+const VER='1.9.11', TZ='America/Mexico_City', LSK='trazacasa:v1';
 const DEMO=new URLSearchParams(location.search).has('demo');
 const COLS={
   predios:['nombre','direccion','predialMonto','predialFecha','predialClave','predialPagado','notas','incluidos'],
@@ -1432,6 +1437,7 @@ const ACT={
     if(!f)return showErr('Elige la nueva fecha de salida.');if(f<today())return showErr('Elige hoy o una fecha posterior. Si ya salió, usa «Dar de baja».');if(t.fechaInicio&&f<=t.fechaInicio)return showErr('La salida debe ser después del inicio del contrato ('+fechaCompleta(t.fechaInicio)+').');
     const from=F.from;if(f===t.fechaBaja){volverDeWA(from);return}
     commit([{c:'inquilinos',r:Object.assign({},t,{fechaBaja:f})}],'Salida de '+firstName(t.nombre)+': '+fechaLarga(f));volverDeWA(from)},
+  cobtog(){OPENC=!OPENC;render()},
   'g-mas'(d){F.pid=d.id;F.nuevo=true;F.exId=null;go('monto');setTimeout(()=>{const e=document.getElementById('fmonto');if(e)e.focus()},280)},
   'g-nuevo'(){F.nuevo=true;F.exId=null;FLOWS.gasto.monto();const e=document.getElementById('fnombre');if(e)e.focus()},
   'g-edit'(d){const g=get('gastos',d.id);if(!g)return;if(grpIds(g).length){toast('Este recibo es de varios edificios. Corrígelo desde el Historial.',null,true);return}F.s=g.servicio;F.pid=g.propiedadId;F.exId=g.id;F.nuevo=false;F.mes=g.mes;go('monto')},
@@ -1703,7 +1709,7 @@ function renderNav(){
   $('#nav').innerHTML=tabs.map(([k,n,i])=>`<button class="${TAB===k?'on':''}" data-a="tab" data-t="${k}" aria-current="${TAB===k?'page':'false'}">${I[i]}<span>${n}</span></button>`).join('');
 }
 /* Movimiento: entra la pestaña (200ms), cuentan los montos (300ms), se llena la barra. Nada se anima con "reducir movimiento". */
-let LAST_TAB=null;
+let LAST_TAB=null,OPENC=false;
 const QUIETO=()=>{try{return matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){return false}};
 function entrar(el){if(!el||QUIETO())return;el.classList.add('enter');
   el.querySelectorAll('.kpi,.sbox b,.cht').forEach(n=>{const txt=n.textContent.trim(),m=/^\$([\d,]+)$/.exec(txt);if(!m)return;const fin=Number(m[1].replace(/,/g,''));if(!(fin>0))return;
@@ -1798,7 +1804,8 @@ const VIEWS={
     const ts=activos().filter(t=>!t.fechaBaja).map(t=>({t,st:estadoRenta(t)})).filter(x=>x.st&&x.st.dias<=5).sort((a,b)=>a.st.dias-b.st.dias);
     const cob=x=>{const late=x.st.dias<0,m=money(x.st.parcial?x.st.saldo:x.t.renta),av=canWA()?avisoMes(x.t,x.st):null;
       return`<div class="gr cob"><button class="grmain" data-a="pdet" data-id="${x.t.propiedadId}" aria-label="Ver ficha de ${esc(x.t.nombre)}"><span class="ring ${late?'late':'soon'}" aria-hidden="true"></span><span class="gt"><b>${esc(firstName(x.t.nombre))}</b>${x.t.fechaBaja?`<span class="sale">${chipSalida(x.t).replace(/<[^>]+>/g,'')}</span>`:''}<span class="tm">${m}</span><span class="${late?'tlate':''}">${late?(-x.st.dias)+' día'+(x.st.dias===-1?'':'s')+' tarde':x.st.dias===0?'Paga hoy':'Paga en '+x.st.dias+' día'+(x.st.dias===1?'':'s')}</span>${av?`<em class="avis">${I.check} ${avisadoTxt(av)}</em>`:''}</span></button><button class="btn sm pri grbtn" data-a="pago" data-id="${x.t.id}" aria-label="Registrar renta de ${esc(firstName(x.t.nombre))}">Registrar renta</button></div>`};
-    if(ts.length)h+=`<h2 class="sech">Por cobrar <span class="sechn">${ts.length}</span></h2><div class="group">${ts.slice(0,5).map(cob).join('')}${ts.length>5?`<button class="gr" data-a="pago"><span class="gi gi-azul">${I.cash}</span><span class="gt"><b>Ver los ${ts.length-5} restantes</b></span><span class="chev">${I.back}</span></button>`:''}</div>`;
+    if(ts.length){const tot=ts.reduce((a,x)=>a+(x.st.parcial?x.st.saldo:(+x.t.renta||0)),0),lt=ts.filter(x=>x.st.dias<0).length;
+      h+=`<div class="group"><button class="gr cobtog" data-a="cobtog" aria-expanded="${OPENC}"><span class="gi gi-azul">${I.cash}</span><span class="gt"><b>Por cobrar</b><span>${ts.length} inquilino${ts.length===1?'':'s'} · ${money(tot)}</span>${lt?`<span class="tlate">${lt} atrasado${lt===1?'':'s'}</span>`:''}</span><span class="cnt2">${ts.length}</span><span class="chev${OPENC?' open':''}">${I.back}</span></button>${OPENC?ts.slice(0,5).map(cob).join('')+(ts.length>5?`<button class="gr" data-a="pago"><span class="gi gi-azul">${I.cash}</span><span class="gt"><b>Ver los ${ts.length-5} restantes</b></span><span class="chev">${I.back}</span></button>`:''):''}</div>`}
     else h+=`<h2 class="sech">Por cobrar</h2><div class="group"><div class="gr ok"><span class="gi gi-verde">${I.check}</span><span class="gt"><b>Rentas al corriente</b><span>Nadie debe por ahora</span></span></div></div>`;
     const cats=diaCats(it);
     h+=`<h2 class="sech">Tu día ${pend?`<button class="lnk sechl" data-a="dia">Ver todo (${pend})</button>`:''}</h2><div class="group">${cats.length?cats.map(c=>`<button class="gr" data-a="diacat" data-c="${c.k}"><span class="gi gi-azul">${I[c.i]}</span><span class="gt"><b>${c.n}</b><span>${c.p?c.p+(c.p===1?' pendiente':' pendientes')+(c.d?' · '+c.d+' listo'+(c.d===1?'':'s'):''):'Todo listo'}</span></span>${c.p?`<span class="cnt2">${c.p}</span>`:`<span class="okc">${I.check}</span>`}<span class="chev">${I.back}</span></button>`).join(''):`<div class="gr ok"><span class="gi gi-verde">${I.check}</span><span class="gt"><b>Nada pendiente hoy</b></span></div>`}</div>`;
