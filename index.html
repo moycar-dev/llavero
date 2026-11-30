@@ -602,7 +602,7 @@ nav.tabs{background:#fff;border-top:1px solid var(--line)}
 
 <script>
 'use strict';
-const VER='1.9.2', TZ='America/Mexico_City', LSK='trazacasa:v1';
+const VER='1.9.3', TZ='America/Mexico_City', LSK='trazacasa:v1';
 const DEMO=new URLSearchParams(location.search).has('demo');
 const COLS={
   predios:['nombre','direccion','predialMonto','predialFecha','predialClave','predialPagado','notas','incluidos'],
@@ -775,12 +775,17 @@ function propsOrd(){return list('propiedades').sort((a,b)=>a.nombre.localeCompar
 const ABONO='[Abono] ';
 function esAbono(p){return String(p&&p.nota||'').startsWith('[Abono]')}
 function saldoMes(t,m){const ps=list('pagos').filter(p=>p.inquilinoId===t.id&&p.mes===m);const r=+t.renta||0;if(!ps.length)return r;if(ps.some(p=>!esAbono(p)))return 0;return Math.max(0,Math.round((r-ps.reduce((a,p)=>a+(+p.monto||0),0))*100)/100)}
+/* "[Al corriente hasta AAAA-MM]" en la nota del inquilino: esos meses no se cobran */
+const RE_CORR=/\[Al corriente hasta (\d{4}-\d{2})\] ?/;
+function corrHasta(t){const m=RE_CORR.exec(String(t&&t.notas||''));return m?m[1]:''}
+function conMarca(notas,hasta){const s=String(notas||'').replace(new RegExp(RE_CORR.source,'g'),'');return((hasta?'[Al corriente hasta '+hasta+'] ':'')+s).slice(0,300)}
+function ultimoVencido(dia){let m=curMonth();if(dueDate(m,Number(dia)||1)>today())m=addMonths(m,-1);return m}
 function estadoRenta(t){
-  const hoy=today(),M=curMonth(),dia=Number(t.diaPago)||1,ini=t.fechaInicio||hoy;
+  const hoy=today(),M=curMonth(),dia=Number(t.diaPago)||1,ini=t.fechaInicio||hoy,hasta=corrHasta(t);
   const pag=new Set(list('pagos').filter(p=>p.inquilinoId===t.id).map(p=>p.mes));
   let m=addMonths(M,-2);if(m<ini.slice(0,7))m=ini.slice(0,7);
   for(let i=0;i<8;i++,m=addMonths(m,1)){
-    const due=dueDate(m,dia);if(due<ini)continue;const parcial=pag.has(m);const saldo=parcial?saldoMes(t,m):(+t.renta||0);if(parcial&&saldo<=0)continue;
+    const due=dueDate(m,dia);if(due<ini)continue;if(hasta&&m<=hasta)continue;const parcial=pag.has(m);const saldo=parcial?saldoMes(t,m):(+t.renta||0);if(parcial&&saldo<=0)continue;
     const dias=dayDiff(hoy,due);
     const rem=diaHabilAntes(due);
     const etapa=(hoy>=rem&&dias>=0)?'prev':null;
@@ -855,6 +860,11 @@ function qty(i){const n=Number(i&&i.cantidad);return n>0?n:1}
 /* Limpieza única de contratos: los activos con fecha de fin vencida hace más de 30 días pasan a «sin fecha de fin».
    La fecha anterior se guarda en la nota del inquilino. Se aplica una sola vez por registro. */
 const MIGRAR_CONTRATOS=true;
+const AL_DIA_HASTA='2026-11';
+function migrarAlDia(){if(DEMO||!S.conn||!isOwner())return;let n=0;
+  for(const x of activos()){if(corrHasta(x))continue;const st=estadoRenta(x);if(!st||st.dias>=0||st.mes>AL_DIA_HASTA)continue;
+    put('inquilinos',Object.assign({},x,{notas:conMarca(x.notas,AL_DIA_HASTA)}));n++}
+  if(n){afterChange();toast('Puse al corriente hasta noviembre a '+n+' inquilino'+(n>1?'s':'')+'. Quedó anotado en la nota de cada uno.')}}
 function migrarContratos(){if(DEMO||!MIGRAR_CONTRATOS||!S.conn||!isOwner())return;let n=0;const hoy=today();
   for(const x of list('inquilinos')){if(x.estado!=='activo'||!x.fechaFin||dayDiff(x.fechaFin,hoy)<=30)continue;
     const nota=((x.notas?x.notas+' | ':'')+'Fecha de fin anterior: '+x.fechaFin+' (quitada por estar vencida hace más de 30 días)').slice(-300);
@@ -915,7 +925,7 @@ async function sync(manual){
         if(loc){nd[c][id]=loc;keep.push(k)}}
       S.data=nd;S.pend=keep;S.rol=j.rol;
       if(S.configDirty===cfgSent){S.configDirty=0;if(j.config)S.config=j.config}
-      S.lastSync=Date.now();S.status='ok';S.err=null;migrarInv();migrarContratos();
+      S.lastSync=Date.now();S.status='ok';S.err=null;migrarInv();migrarContratos();migrarAlDia();
       if(j.rejected&&j.rejected.length&&manual!==false)toast('Algunos cambios no se permitieron con tu tipo de acceso',null,true);
     }
   }catch(e){S.status='offline'}
@@ -1008,6 +1018,7 @@ function recEstado(pid,s,M,x,cu,multi){
   if(cu&&u&&FREQ[s]>0)return ult+' · le toca en '+mesN(addMonths(u.mes,FREQ[s]))+(multi?'':'. Si ya llegó, tócalo');
   if(FREQ[s]===0)return(ult?ult+' · ':'')+'se registra cuando llega';
   return'Falta registrar'+(ult?' · '+ult.charAt(0).toLowerCase()+ult.slice(1):'')}
+function debeOpts(ini,dia,sel){const uv=ultimoVencido(dia);let m=addMonths(curMonth(),-2);const ms=[];for(;m<=uv;m=addMonths(m,1))ms.push(m);if(!ms.length)return'<option value="">No hay meses vencidos todavía</option>';return ms.map(x=>`<option value="${x}"${x===(sel||ms[0])?' selected':''}>${mesLargo(x)}</option>`).join('')}
 function loteSig(ids,mes){F.lote=[...new Set((F.lote||[]).concat(ids))];F.mes=mes;F.pid=null;F.sel=[];F.multi=false;F.exId=null;F.nuevo=false;F.okRaro=null;F.hist=[];F.step='prop';FLOWS.gasto.prop()}
 function repPartes(m,n,rep){if(rep==='igual')return Array(n).fill(m);const c=Math.round(m/n*100)/100,a=Array(n).fill(c);a[0]=Math.round((m-c*(n-1))*100)/100;return a}
 function updRep(){const h=document.getElementById('frep');if(!h)return;const ids=F.sel||[],m=num(val('fmonto'));if(!(m>0)){h.textContent='';return}if(F.rep==='uno'){h.textContent=`Se anota ${money(m)} una sola vez, para: `+ids.map(recName).join(' + ')+'.';return}const ps=repPartes(m,ids.length,F.rep);h.textContent=F.rep==='igual'?`Se anota ${money(m)} en cada uno (${money(m*ids.length)} en total).`:`Total ${money(m)}: `+ids.map((i,k)=>recName(i)+' '+money(ps[k])).join(' · ')}
@@ -1089,9 +1100,13 @@ FLOWS.alta={
         <label class="f" for="ffin">Termina el</label><input class="inp" type="date" id="ffin" value="${esc(fin)}">`}
         <p class="hint" id="fhint">${finHint(ini,fin,F.dur)}</p>
       </div>
+      <div class="box" style="margin-top:12px"><h3>Rentas anteriores</h3><label class="f">¿Debe rentas de meses anteriores?</label>
+        <div class="seg"><button class="btn sm${F.debe!=='si'?' on':''}" data-a="a-debe" data-n="no" aria-pressed="${F.debe!=='si'}">No, está al corriente</button><button class="btn sm${F.debe==='si'?' on':''}" data-a="a-debe" data-n="si" aria-pressed="${F.debe==='si'}">Sí, debe rentas</button></div>
+        <div id="fdebebox"${F.debe==='si'?'':' hidden'}><label class="f" for="fdebe">Debe desde</label><select class="inp" id="fdebe">${debeOpts(ini,d.diaPago||p.diaPago||1,F.debeDesde)}</select></div>
+        <p class="hint" id="fdebehint">${F.debe==='si'?'La app le cobrará desde ese mes.':'La app empieza a cobrarle desde el próximo pago; no le marca meses anteriores.'}</p></div>
       <div class="err" id="ferr" hidden></div>
       <details class="more"><summary class="btn sm">${I.edit} Agregar una nota</summary>
-      <label class="f" for="fnota">Nota (opcional)</label><input class="inp" id="fnota" maxlength="300" value="${esc(d.notas||'')}"></details>
+      <label class="f" for="fnota">Nota (opcional)</label><input class="inp" id="fnota" maxlength="260" value="${esc(String(d.notas||'').replace(RE_CORR,''))}"></details>
       <div class="sep"></div><button class="btn pri big full" data-a="a-next">Continuar</button>`);
   },
   conf(){
@@ -1411,8 +1426,11 @@ const ACT={
     const ini=val('fini')||today(),fin=val('ffin');
     if(!fin&&F.dur!=='ind')return showErr('Pon la fecha en que termina el contrato o elige «Sin fecha de fin».');
     if(fin&&fin<=ini)return showErr('El contrato debe terminar después de su fecha de inicio.');
-    F.d={nombre,telefono:tel.length===10?tel:tel.slice(-10),renta:Math.round(renta*100)/100,diaPago:Number(val('fdia')),fechaInicio:ini,fechaFin:F.dur==='ind'?'':fin,notas:val('fnota')};if(!inqDe(F.pid)){ACT['a-save']();return}go('conf')},
+    F.d={nombre,telefono:tel.length===10?tel:tel.slice(-10),renta:Math.round(renta*100)/100,diaPago:Number(val('fdia')),fechaInicio:ini,fechaFin:F.dur==='ind'?'':fin,notas:val('fnota')};
+    {const dia=Number(val('fdia'))||1;let hasta=ultimoVencido(dia);if(F.debe==='si'){const dd=val('fdebe');if(dd)hasta=addMonths(dd,-1)}F.debeDesde=val('fdebe')||F.debeDesde;F.d.notas=hasta>=ini.slice(0,7)?conMarca(F.d.notas,hasta):conMarca(F.d.notas,'')}
+    if(!inqDe(F.pid)){ACT['a-save']();return}go('conf')},
   'a-chk'(){go('chk')},
+  'a-debe'(d,b){F.debe=d.n;b.parentNode.querySelectorAll('.btn').forEach(x=>{x.classList.toggle('on',x===b);x.setAttribute('aria-pressed',x===b?'true':'false')});const bx=document.getElementById('fdebebox');if(bx)bx.hidden=d.n!=='si';const h=document.getElementById('fdebehint');if(h)h.textContent=d.n==='si'?'La app le cobrará desde ese mes.':'La app empieza a cobrarle desde el próximo pago; no le marca meses anteriores.'},
   'a-save'(){const d=F.d,old=inqDe(F.pid),ops=[];let bad=0;
     if(old){const inv=invDe(F.pid,'en');if(inv.length){const r=chkRevisar(old,inv,d.fechaInicio);if(r.err)return showErr(r.err);bad=r.bad;ops.push(r.op)}}
     if(old)ops.push({c:'inquilinos',r:Object.assign({},old,{estado:'baja',fechaBaja:d.fechaInicio})});
@@ -1811,7 +1829,7 @@ function rentasMes(m){
   let esperado=0,cobrado=0,n=0;const falta=[];
   for(const t of list('inquilinos')){if(!prop(t.propiedadId))continue;const due=dueDate(m,Number(t.diaPago)||1);
     if(t.fechaInicio>due)continue;if(t.estado!=='activo'&&t.fechaBaja&&t.fechaBaja<due)continue;
-    n++;esperado+=+t.renta;const ps=list('pagos').filter(x=>x.inquilinoId===t.id&&x.mes===m);const s=ps.reduce((a,x)=>a+ +x.monto,0);cobrado+=s;if((!ps.length||(ps.every(esAbono)&&s<(+t.renta||0)))&&due<=today())falta.push(t)}
+    n++;esperado+=+t.renta;const ps=list('pagos').filter(x=>x.inquilinoId===t.id&&x.mes===m);const s=ps.reduce((a,x)=>a+ +x.monto,0);cobrado+=s;if((!ps.length||(ps.every(esAbono)&&s<(+t.renta||0)))&&due<=today()&&!(corrHasta(t)&&m<=corrHasta(t)))falta.push(t)}
   return{esperado,cobrado,falta,total:n};
 }
 function chart(endMes){
@@ -1936,7 +1954,7 @@ if(e.target.id==='fini'&&F&&F.flow==='alta'&&F.dur&&F.dur!=='otra'&&F.dur!=='ind
   if(e.target.id==='fvini'&&F&&F.flow==='renov'&&F.dur!=='otra'){const f=document.getElementById('ffin');if(f&&e.target.value)f.value=addMesesFecha(e.target.value,Number(F.dur));updRen()}
   if(e.target.id==='ffin'&&F&&F.flow==='renov')updRen()});
 document.addEventListener('focusout',e=>{if(e.target.id==='fmonto'&&F&&(F.flow==='pago'||F.flow==='gasto')&&!(num(e.target.value)>0)&&!(e.relatedTarget&&e.relatedTarget.closest&&e.relatedTarget.closest('[data-a="close"],[data-a="back"]')))showErr('Escribe cuánto fue, por ejemplo 6,500.')});
-document.addEventListener('input',e=>{if(e.target.id==='fmonto'){const fe=$('#ferr');if(fe)fe.hidden=true;fmtMonto(e.target);if(F&&F.flow==='gasto'){F.okRaro=null;const w=document.getElementById('pwarn');if(w)w.hidden=true}if(F&&F.flow==='pago'){F.abono=null;F.okAlto=false;const w=document.getElementById('pwarn');if(w)w.hidden=true;updPago()}}if(e.target.id==='fau'&&F&&F.flow==='renov')updRen();if(e.target.id==='fmonto'&&F&&F.flow==='gasto'&&F.multi)updRep()});
+document.addEventListener('input',e=>{if(e.target.id==='fdebe'&&F)F.debeDesde=e.target.value;if(e.target.id==='fmonto'){const fe=$('#ferr');if(fe)fe.hidden=true;fmtMonto(e.target);if(F&&F.flow==='gasto'){F.okRaro=null;const w=document.getElementById('pwarn');if(w)w.hidden=true}if(F&&F.flow==='pago'){F.abono=null;F.okAlto=false;const w=document.getElementById('pwarn');if(w)w.hidden=true;updPago()}}if(e.target.id==='fau'&&F&&F.flow==='renov')updRen();if(e.target.id==='fmonto'&&F&&F.flow==='gasto'&&F.multi)updRep()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){render();sync()}});
 setInterval(()=>{if(!document.hidden)sync()},60000);
 setInterval(renderHeader,30000);
