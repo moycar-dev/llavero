@@ -610,6 +610,10 @@ nav.tabs{background:#fff;border-top:1px solid var(--line)}
 .btn.wa.big svg{display:inline-block!important}
 
 .sale{display:block;font-size:15px;font-weight:600;color:var(--oro-t);margin-top:4px}
+
+.optx{display:flex;align-items:stretch;gap:8px}.optx .opt{flex:1;min-width:0}
+.gmas{flex:none;align-self:center;min-height:48px!important;padding:6px 12px!important;font-size:16px!important;border-radius:12px!important;background:#fff!important;color:var(--azul)!important;border:1.5px solid var(--azul)!important}
+@media (max-width:400px){.optx{flex-direction:column;gap:6px}.gmas{align-self:flex-end}}
 </style>
 <meta name="color-scheme" content="only light">
 </head>
@@ -629,7 +633,7 @@ nav.tabs{background:#fff;border-top:1px solid var(--line)}
 
 <script>
 'use strict';
-const VER='1.9.6', TZ='America/Mexico_City', LSK='trazacasa:v1';
+const VER='1.9.7', TZ='America/Mexico_City', LSK='trazacasa:v1';
 const DEMO=new URLSearchParams(location.search).has('demo');
 const COLS={
   predios:['nombre','direccion','predialMonto','predialFecha','predialClave','predialPagado','notas','incluidos'],
@@ -1000,7 +1004,8 @@ const FLOWS={};
 /* Gasto */
 FLOWS.gasto={
   start(){F.lote=[];F.fromProp=!!F.pid;F.step=F.s&&F.pid?'monto':F.s?'prop':'serv';this[F.step]()},
-  serv(){const ss=Object.keys(SERV).filter(s=>recTargets(s).some(t=>!F.pid||t.id===F.pid));if(!ss.length){sheet(shead('No hay recibos por registrar')+'<p class="muted">Ninguna propiedad ni edificio tiene servicios activos. Actívalos al editar la propiedad o el edificio.</p>');return}sheet(shead('¿Qué recibo vas a registrar?')+((F.lote||[]).length?`<p class="hint" style="margin:0 2px 10px">Llevas ${F.lote.length} recibo${F.lote.length>1?'s':''} en esta vuelta. Siguen guardados.</p>`:'')+'<div class="opts">'+ss.map(s=>`<button class="opt ${s}" data-a="g-serv" data-s="${s}"><span class="ic s-${s}">${I[SERV[s].i]}</span><span class="it">${SERV[s].n}</span></button>`).join('')+'</div>')},
+  serv(){const ss=Object.keys(SERV).filter(s=>recTargets(s).some(t=>!F.pid||t.id===F.pid));if(!ss.length){sheet(shead('No hay recibos por registrar')+'<p class="muted">Ninguna propiedad ni edificio tiene servicios activos. Actívalos al editar la propiedad o el edificio.</p>');return}const lt=(F.lote||[]).map(id=>get('gastos',id)).filter(Boolean),tt=lt.reduce((a,g)=>a+ +g.monto,0);
+    sheet(shead(lt.length?'Subir otro recibo':'¿Qué recibo vas a registrar?')+(lt.length?`<div class="box" style="margin-bottom:12px"><h3>Ya registrados (${lt.length})</h3>${lt.map(g=>`<button class="li" data-a="g-edit" data-id="${g.id}"><span class="ic done">${I.check}</span><span class="it"><b>${esc(grpIds(g).length?grpNombres(g):recName(g.propiedadId))}${recNom(g)?' · '+esc(recNom(g)):''}</b><span>${SERV[g.servicio].n} · ${mesLargo(g.mes)}</span></span><span class="amt">${money(g.monto)}</span></button>`).join('')}<div class="sep"></div><button class="btn pri full" data-a="g-fin">Terminé · total ${money(tt)}</button></div><h3 class="gtit">${I.plus} ¿De qué servicio es el siguiente?</h3>`:'')+'<div class="opts">'+ss.map(s=>`<button class="opt ${s}" data-a="g-serv" data-s="${s}"><span class="ic s-${s}">${I[SERV[s].i]}</span><span class="it">${SERV[s].n}</span></button>`).join('')+'</div>')},
   prop(){
     const M=F.mes||curMonth();const ps=recTargets(F.s),multi=!!F.multi,sel=F.sel||[];
     if(!ps.length){sheet(shead('No hay propiedades con '+SERV[F.s].n)+'<p class="muted">Agrega una propiedad o activa este servicio en sus datos.</p>');return}
@@ -1009,7 +1014,7 @@ FLOWS.gasto={
     const el=document.querySelector('#sheet .sheet'),sc=el?el.scrollTop:0;
     const lote=(F.lote||[]).map(id=>get('gastos',id)).filter(Boolean),tot=lote.reduce((a,g)=>a+ +g.monto,0);
     const loteH=lote.length&&!multi?`<div class="box" style="margin-bottom:12px"><h3>Registrados ahora (${lote.length})</h3>${lote.map(g=>`<button class="li" data-a="g-edit" data-id="${g.id}"><span class="ic done">${I.check}</span><span class="it"><b>${esc(grpIds(g).length?grpNombres(g):recName(g.propiedadId))}${recNom(g)?' · '+esc(recNom(g)):''}</b><span>${SERV[g.servicio].n} · ${mesLargo(g.mes)}</span></span><span class="amt">${money(g.monto)}</span></button>`).join('')}<div class="sep"></div><button class="btn pri full" data-a="g-fin">Terminé · total ${money(tot)}</button><div class="sep" style="height:8px"></div><button class="btn full" data-a="g-otro">${I.plus} Seguir con otro recibo</button><p class="hint">Toca uno para corregirlo. Sigue con la lista de abajo, o cambia a agua, gas o internet con "Seguir con otro recibo".</p></div>`:'';
-    sheet(shead(multi?'¿Qué edificios comparten el recibo?':'¿De qué propiedad?',servBadge(F.s)+`<span class="chip off">${mesLargo(M)}</span>`)+loteH+(multi?'<p class="hint" style="margin:0 2px 8px">Toca todos los que van en el mismo recibo.</p>':(ps.length>1?`<button class="btn sm" data-a="g-multi" style="margin-bottom:10px">${I.plus} Un recibo para varios juntos</button>`:''))+'<div class="opts">'+ps.map(p=>{const x=g(p.id),cu=recCubierto(p.id,F.s,M),on=sel.includes(p.id);return`<button class="opt${multi&&on?' sel':''}" data-a="g-prop" data-id="${p.id}"><span class="ic ${multi?(on?'done':'s-'+F.s):cu?'done':'s-'+F.s}">${(multi?on:cu)?I.check:I.home}</span><span class="it">${esc(p.nombre)}<span>${recEstado(p.id,F.s,M,x,cu,multi)}</span></span></button>`}).join('')+'</div>'+(multi?`<div class="err" id="ferr" hidden></div><div class="sep"></div><button class="btn pri big full" data-a="g-next">Continuar${sel.length?' ('+sel.length+')':''}</button>`:''));
+    sheet(shead(multi?'¿Qué edificios comparten el recibo?':'¿De qué propiedad?',servBadge(F.s)+`<span class="chip off">${mesLargo(M)}</span>`)+loteH+(multi?'<p class="hint" style="margin:0 2px 8px">Toca todos los que van en el mismo recibo.</p>':(ps.length>1?`<button class="btn sm" data-a="g-multi" style="margin-bottom:10px">${I.plus} Un recibo para varios juntos</button>`:''))+(multi?'':`<p class="hint" style="margin:0 2px 10px">¿Llegó un recibo más para una propiedad que ya tiene uno este mes (otro medidor, áreas comunes)? Toca <b>Otro recibo</b> en esa propiedad.</p>`)+'<div class="opts">'+ps.map(p=>{const x=g(p.id),cu=recCubierto(p.id,F.s,M),on=sel.includes(p.id);const main=`<button class="opt${multi&&on?' sel':''}" data-a="g-prop" data-id="${p.id}"><span class="ic ${multi?(on?'done':'s-'+F.s):cu?'done':'s-'+F.s}">${(multi?on:cu)?I.check:I.home}</span><span class="it">${esc(p.nombre)}<span>${recEstado(p.id,F.s,M,x,cu,multi)}</span></span></button>`;return multi||!x?main:`<div class="optx">${main}<button class="btn sm gmas" data-a="g-mas" data-id="${p.id}" aria-label="Subir otro recibo de ${SERV[F.s].n.toLowerCase()} para ${esc(p.nombre)}">${I.plus} Otro recibo</button></div>`}).join('')+'</div>'+(multi?`<div class="err" id="ferr" hidden></div><div class="sep"></div><button class="btn pri big full" data-a="g-next">Continuar${sel.length?' ('+sel.length+')':''}</button>`:''));
     if(multi){const e=document.querySelector('#sheet .sheet');if(e)e.scrollTop=sc}
   },
   monto(){
@@ -1411,8 +1416,9 @@ const ACT={
   'g-serv'(d){F.s=d.s;go(F.pid?'monto':'prop')},
   'g-prop'(d){if(F.multi){F.sel=F.sel||[];const i=F.sel.indexOf(d.id);if(i>=0)F.sel.splice(i,1);else F.sel.push(d.id);FLOWS.gasto.prop();return}F.pid=d.id;go('monto')},
   'g-pick'(d){F.nuevo=false;F.exId=d.id;FLOWS.gasto.monto()},
+  'g-mas'(d){F.pid=d.id;F.nuevo=true;F.exId=null;go('monto');setTimeout(()=>{const e=document.getElementById('fmonto');if(e)e.focus()},280)},
   'g-nuevo'(){F.nuevo=true;F.exId=null;FLOWS.gasto.monto();const e=document.getElementById('fnombre');if(e)e.focus()},
-  'g-edit'(d){const g=get('gastos',d.id);if(!g)return;if(grpIds(g).length){toast('Este recibo es de varios edificios. Corrígelo desde el Historial.',null,true);return}F.pid=g.propiedadId;F.exId=g.id;F.nuevo=false;F.mes=g.mes;go('monto')},
+  'g-edit'(d){const g=get('gastos',d.id);if(!g)return;if(grpIds(g).length){toast('Este recibo es de varios edificios. Corrígelo desde el Historial.',null,true);return}F.s=g.servicio;F.pid=g.propiedadId;F.exId=g.id;F.nuevo=false;F.mes=g.mes;go('monto')},
   'g-fin'(){const l=(F.lote||[]).map(id=>get('gastos',id)).filter(Boolean),n=l.length,tot=l.reduce((a,g)=>a+ +g.monto,0);closeSheet();toast('Listo: '+n+' recibo'+(n===1?'':'s')+' · total '+money(tot))},
   'g-multi'(){F.multi=true;F.sel=[];FLOWS.gasto.prop()},
   'g-multi2'(){F.multi=true;F.sel=[F.pid];go('prop')},
@@ -1429,8 +1435,9 @@ const ACT={
         const nota=('Recibo compartido de '+ids.length+' edificios'+(F.rep==='igual'?'':' (total '+money(m)+')')+(nt?' · '+nt:'')).slice(0,200);
         ops.push({c:'gastos',r:ex?Object.assign({},ex,{monto:ps[k],nota}):{id:uid(),propiedadId:id,servicio:F.s,mes,monto:ps[k],nota}})});
       commit(ops,'Listo, el recibo quedó en los '+ids.length+' edificios');loteSig(ops.map(o=>o.r.id),mes);return}
-    const nom=val('fnombre'),ex=F.exId&&!F.nuevo?get('gastos',F.exId):null;
+    let nom=val('fnombre');const ex=F.exId&&!F.nuevo?get('gastos',F.exId):null;
     const same=list('gastos').filter(x=>x.propiedadId===F.pid&&x.servicio===F.s&&x.mes===mes&&!grpIds(x).length&&(!ex||x.id!==ex.id));
+    if(!nom&&same.length){let k=same.length+1;while(same.some(x=>recNom(x).toLowerCase()==='recibo '+k))k++;nom='Recibo '+k}
     if(same.find(x=>recNom(x).toLowerCase()===nom.replace(/[§¶]/g,'').trim().toLowerCase()))return showErr(nom?'Ya hay un recibo con ese nombre este mes.':'Ya hay un recibo sin nombre este mes. Ponle un nombre a este para distinguirlos.');
     const nota=(mkNom(nom)+val('fnota')).slice(0,200);
     if(!same.length){const pv=serieGasto(F.pid,F.s).filter(x=>x.mes<mes).slice(-6).map(x=>x.monto);
