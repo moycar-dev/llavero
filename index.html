@@ -639,6 +639,33 @@ html{background:var(--soft)}
 .morebtn{background:#fff;box-shadow:inset 0 0 0 1.5px var(--line2)}
 .qb{background:#fff;box-shadow:inset 0 0 0 1px var(--line)}
 .sechl{color:var(--azul)}
+
+/* v1.9.13 · Resumen con tablas y unidad (depto · edificio) */
+.und{display:block;font-size:15px;font-weight:500;color:var(--muted);line-height:1.3}
+.gt .und{margin-top:1px}
+.rt{width:100%;border-collapse:collapse;margin-top:12px;font-size:17px}
+.rt th{font-size:15px;font-weight:600;color:var(--muted);text-align:left;padding:6px 6px 6px 0;border-bottom:1px solid var(--line2)}
+.rt td{padding:10px 6px 10px 0;border-bottom:1px solid var(--line);vertical-align:top}
+.rt td b{font-weight:600}
+.rt .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rt tr.tot td{font-weight:700;border-bottom:0;border-top:2px solid var(--line2)}
+.rt.cuenta td{padding:8px 0}
+.rh{font-size:18px;font-weight:700;margin:16px 0 0}
+.est{display:inline-block;font-size:15px;font-weight:600;line-height:1.3}
+.est.e0{color:var(--rojo)}.est.e1{color:var(--oro-t)}.est.e2{color:var(--muted)}.est.e3{color:var(--azul)}
+.rlinks{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.rcard .more{margin-top:12px}
+
+/* v1.9.14 · la pantalla no se mueve hacia los lados */
+html,body{overscroll-behavior:none;max-width:100%;overflow-x:hidden}
+main{overflow-x:hidden;overscroll-behavior-y:contain;touch-action:pan-y pinch-zoom}
+.sheet{overflow-x:hidden;overscroll-behavior:contain}
+.filters{touch-action:pan-x pan-y}
+[data-tip]::after{display:none}
+@media (hover:hover){[data-tip]:hover::after{display:block}}
+[data-tip]:focus-visible::after{display:block}
+.mnav [data-a="mnext"][data-tip]::after{left:auto;right:0;transform:none}
+.mnav [data-a="mprev"][data-tip]::after{left:0;transform:none}
 </style>
 <meta name="color-scheme" content="only light">
 </head>
@@ -658,7 +685,7 @@ html{background:var(--soft)}
 
 <script>
 'use strict';
-const VER='1.9.12', TZ='America/Mexico_City', LSK='trazacasa:v1';
+const VER='1.9.14', TZ='America/Mexico_City', LSK='trazacasa:v1';
 const DEMO=new URLSearchParams(location.search).has('demo');
 const COLS={
   predios:['nombre','direccion','predialMonto','predialFecha','predialClave','predialPagado','notas','incluidos'],
@@ -758,6 +785,7 @@ function updFinHint(){const h=document.getElementById('fhint');if(h)h.textConten
 function chipContrato(t){if(!t||!t.fechaFin)return'';const d=dayDiff(today(),t.fechaFin);if(d<0)return'<span class="chip bad">Contrato vencido</span>';if(d<=60)return`<span class="chip warn">Contrato vence en ${dd(d)}</span>`;return`<span class="chip off">Contrato hasta el ${fechaLarga(t.fechaFin)}</span>`}
 function chipSalida(t){if(!t||t.estado!=='activo'||!t.fechaBaja)return'';const d=dayDiff(today(),t.fechaBaja);return d<0?`<span class="chip bad">Debió salir hace ${dd(-d)}</span>`:d===0?'<span class="chip warn">Sale hoy</span>':`<span class="chip warn">Sale el ${fechaLarga(t.fechaBaja)}</span>`}
 function chipPredial(r){if(!r||!r.predialFecha)return'';const d=dayDiff(today(),r.predialFecha);if(d<0)return'<span class="chip bad">Predial vencido</span>';if(d<=30)return`<span class="chip warn">Predial vence en ${dd(d)}</span>`;return`<span class="chip off">Predial: ${fechaLarga(r.predialFecha)}</span>`}
+function unidad(pid){const p=prop(pid)||(S.data.propiedades||{})[pid]||{};const d=predioDe(p);if(d){const s=String(p.nombre||''),i=s.lastIndexOf('·'),n=p.interior||(i>0?s.slice(i+1).trim():'');return(n?'Depto '+n+' · ':'')+d.nombre}return p.nombre||''}
 function predioDe(p){return p&&p.predioId?get('predios',p.predioId):null}
 
 /* ---------- Estado ---------- */
@@ -1090,7 +1118,7 @@ FLOWS.avisos={
     const its=tuDia().filter(x=>x.k==='aviso'),pend=its.filter(x=>!x.done),sig=pend.find(x=>telWa(x.t.telefono));
     const row=x=>{const p=prop(x.t.propiedadId)||{},nm=esc(firstName(x.t.nombre)),late=x.st.dias<0;
       const when=late?'Atrasado '+(-x.st.dias)+' día'+(x.st.dias===-1?'':'s'):x.st.dias===0?'Vence hoy':'Vence en '+x.st.dias+' día'+(x.st.dias===1?'':'s');
-      const sub=`${esc(p.nombre||'')} · ${money(x.t.renta)} · ${when}`;
+      const sub=`${esc(unidad(x.t.propiedadId))} · ${money(x.t.renta)} · ${when}`;
       if(x.done)return`<div class="item done-t"><div class="ic done">${I.check}</div><div class="it"><b>${nm} ya tiene su aviso</b><span>${sub}</span></div><button class="btn sm" data-a="pago" data-id="${x.t.id}">${I.cash} Pagó</button></div>`;
       if(!telWa(x.t.telefono))return`<div class="item"><div class="ic late">${I.alert}</div><div class="it"><b>${nm}</b><span>${sub} · Falta su WhatsApp</span></div></div>`;
       const es=sig&&sig.t.id===x.t.id;
@@ -1105,7 +1133,7 @@ FLOWS.pago={
   quien(){
     const ts=activos().map(t=>({t,st:estadoRenta(t)})).sort((a,b)=>(a.st?a.st.dias:999)-(b.st?b.st.dias:999));
     if(!ts.length){sheet(shead('Aún no hay inquilinos')+'<p class="muted">Registra un inquilino primero.</p>');return}
-    const row=({t,st})=>`<button class="opt" data-a="p-quien" data-id="${t.id}"><span class="ic s-pago">${I.cash}</span><span class="it">${esc(t.nombre)}<span>${esc(prop(t.propiedadId).nombre)} · ${money(t.renta)}</span></span>${chipRenta(st)}</button>`;
+    const row=({t,st})=>`<button class="opt" data-a="p-quien" data-id="${t.id}"><span class="ic s-pago">${I.cash}</span><span class="it">${esc(t.nombre)}<span>${esc(unidad(t.propiedadId))} · ${money(t.renta)}</span></span>${chipRenta(st)}</button>`;
     const falta=ts.filter(x=>x.st&&x.st.dias<=0),pronto=ts.filter(x=>x.st&&x.st.dias>0&&x.st.dias<=5),resto=ts.filter(x=>!falta.includes(x)&&!pronto.includes(x));
     const grp=(tit,arr)=>arr.length?`<h3 class="gtit">${tit} (${arr.length})</h3><div class="opts">${arr.map(row).join('')}</div>`:'';
     sheet(shead('¿Quién pagó?')+(falta.length||pronto.length?'':'<p class="muted">Nadie tiene un pago pendiente por ahora. Si alguien paga por adelantado, búscalo abajo.</p>')+grp('Faltan por pagar',falta)+grp('Pronto',pronto)+(resto.length?`<details class="more"${falta.length||pronto.length?'':' open'}><summary class="btn sm">Al corriente y próximos (${resto.length})</summary><div class="opts" style="margin-top:10px">${resto.map(row).join('')}</div></details>`:''));
@@ -1114,7 +1142,7 @@ FLOWS.pago={
     const t=get('inquilinos',F.tid),st=estadoRenta(t);const mes=F.mesSel||(st?st.mes:curMonth());
     const ps=list('pagos').filter(p=>p.inquilinoId===t.id&&p.mes===mes),solo=ps.length&&ps.every(esAbono);
     F.esp=solo?saldoMes(t,mes):(+t.renta||0);F.abono=null;F.okAlto=false;F.okDoble=false;
-    sheet(shead('¿Cuánto pagó?',`<span class="chip info">${esc(t.nombre)}</span><span class="chip off">${esc(prop(t.propiedadId).nombre)}</span>`)+moneyInp(F.esp||t.renta)+`<p class="hint">Renta de <b>${mesLargo(mes)}</b>${solo?` · ya abonó ${money((+t.renta||0)-F.esp)}, le faltan <b>${money(F.esp)}</b>`:''}</p><p class="hint" id="mfmt" aria-live="polite"></p><div class="err" id="ferr" hidden></div>
+    sheet(shead('¿Cuánto pagó?',`<span class="chip info">${esc(t.nombre)}</span><span class="chip off">${esc(unidad(t.propiedadId))}</span>`)+moneyInp(F.esp||t.renta)+`<p class="hint">Renta de <b>${mesLargo(mes)}</b>${solo?` · ya abonó ${money((+t.renta||0)-F.esp)}, le faltan <b>${money(F.esp)}</b>`:''}</p><p class="hint" id="mfmt" aria-live="polite"></p><div class="err" id="ferr" hidden></div>
       <label class="f">¿Cuándo pagó?</label><div class="seg s3" role="group" aria-label="Fecha del pago"><button class="btn sm on" data-a="p-dia" data-d="hoy" aria-pressed="true">Hoy</button><button class="btn sm" data-a="p-dia" data-d="ayer" aria-pressed="false">Ayer</button><button class="btn sm" data-a="p-dia" data-d="otra" aria-pressed="false">Otra fecha</button></div>
       <input class="inp" type="date" id="ffecha" value="${today()}" max="${today()}" aria-label="Fecha en que pagó" hidden style="margin-top:8px">
       <details class="more"><summary class="btn sm">${I.edit} Cambiar mes o nota</summary>
@@ -1647,6 +1675,7 @@ const ACT={
   'e-del'(){go('del')},
   'e-delok'(){const r=get(F.c,F.id);const c=F.c;closeSheet();commit([{c,r:Object.assign({},r,{eliminado:1})}],'Registro borrado')},
   filt(d){HF=d.f;HLIM=60;render()},
+  rhist(d){TAB='hist';HF=d.f;HP='mes';HV=d.m;HPR='todo';HLIM=60;render()},
   hmore(){HLIM+=60;render()},
   hclear(){HP='todo';HV='';HPR='todo';HOPEN=false;HLIM=60;render()},
   mprev(){RMES=addMonths(RMES,-1);render()},
@@ -1768,18 +1797,18 @@ function diaSheet(keep){
 function itemHtml(x){const h=itemHtml0(x);const i=h.lastIndexOf('</div>');return h.slice(0,i)+`<button class="btn sm xb" data-a="desc" data-k="${esc(x.key||'')}" aria-label="Quitar este aviso">${I.x}</button>`+h.slice(i)}
 function itemHtml0(x){
   if(x.k==='salida'){const late=x.dias<0,p=prop(x.t.propiedadId)||{},n=invDe(x.t.propiedadId,'en').length;const when=late?'Debió salir hace '+dd(-x.dias):x.dias===0?'Sale hoy':x.dias===1?'Sale mañana':'Sale en '+dd(x.dias)+' ('+fechaLarga(x.t.fechaBaja)+')';
-    return`<div class="item"><div class="ic ${late||x.dias===0?'late':'wait'}">${I.userMinus}</div><div class="it"><b>Baja de ${esc(firstName(x.t.nombre))}</b><span>${esc(p.nombre||'')} · ${when}</span><span>${n?'Revisa el inventario ('+n+' artículo'+(n>1?'s':'')+') al darle la baja':'Al salir, dale la baja aquí'}</span></div><div class="ibtns"><button class="btn sm" data-a="baja" data-id="${x.t.id}">Dar de baja</button><button class="btn sm" data-a="bfecha" data-id="${x.t.id}">${I.edit} Cambiar fecha</button></div></div>`}
+    return`<div class="item"><div class="ic ${late||x.dias===0?'late':'wait'}">${I.userMinus}</div><div class="it"><b>Baja de ${esc(firstName(x.t.nombre))}</b><span>${esc(unidad(x.t.propiedadId))} · ${when}</span><span>${n?'Revisa el inventario ('+n+' artículo'+(n>1?'s':'')+') al darle la baja':'Al salir, dale la baja aquí'}</span></div><div class="ibtns"><button class="btn sm" data-a="baja" data-id="${x.t.id}">Dar de baja</button><button class="btn sm" data-a="bfecha" data-id="${x.t.id}">${I.edit} Cambiar fecha</button></div></div>`}
   if(x.k==='predial'){const late=x.dias<0;const when=late?'Venció hace '+dd(-x.dias):x.dias===0?'Vence hoy':'Vence en '+dd(x.dias)+' ('+fechaLarga(x.r.predialFecha)+')';
     return`<div class="item"><div class="ic ${late?'late':'wait'}">${I.home}</div><div class="it"><b>Predial de ${esc(x.n)}</b><span>${x.r.predialMonto?money(x.r.predialMonto)+' · ':''}${when}</span></div><button class="btn sm" data-a="pred-pag" data-c="${x.c}" data-id="${x.r.id}">Ya pagué</button></div>`}
   if(x.k==='contrato'){const late=x.dias<0;const p=prop(x.t.propiedadId)||{};const when=late?'Venció hace '+dd(-x.dias):x.dias===0?'Vence hoy':'Vence en '+dd(x.dias)+' ('+fechaLarga(x.t.fechaFin)+')';
-    return`<div class="item"><div class="ic ${late?'late':'wait'}">${I.note}</div><div class="it"><b>Contrato de ${esc(firstName(x.t.nombre))}</b><span>${esc(p.nombre||'')} · ${when}</span></div><button class="btn sm" data-a="renov" data-id="${x.t.id}">Renovar</button></div>`}
+    return`<div class="item"><div class="ic ${late?'late':'wait'}">${I.note}</div><div class="it"><b>Contrato de ${esc(firstName(x.t.nombre))}</b><span>${esc(unidad(x.t.propiedadId))} · ${when}</span></div><button class="btn sm" data-a="renov" data-id="${x.t.id}">Renovar</button></div>`}
   if(x.k==='mant'){const late=x.dias<0;const when=late?'Era hace '+dd(-x.dias):x.dias===0?'Hoy':x.dias===1?'Mañana':'En '+dd(x.dias);
     return`<div class="item"><div class="ic ${late?'late':'wait'}">${I.wrench}</div><div class="it"><b>Mantenimiento: ${esc(x.m.motivo)}</b><span>${esc(mantNombre(x.m))} · ${when}</span></div><button class="btn sm" data-a="mdet" data-id="${x.m.id}">Abrir</button></div>`}
   if(x.k==='aviso'){
     const p=prop(x.t.propiedadId),late=x.st.dias<0;
     const when=late?`Atrasado ${-x.st.dias} día${x.st.dias===-1?'':'s'}`:x.st.dias===0?'Vence hoy':`Vence en ${x.st.dias} día${x.st.dias===1?'':'s'} (${fechaLarga(x.st.due)})`;
-    if(x.done)return`<div class="item done-t"><div class="ic done">${I.check}</div><div class="it"><b>${esc(firstName(x.t.nombre))} ya tiene su aviso</b><span>${esc(p.nombre)} · ${ETAPA_TXT[x.st.etapa]} · ${when}</span></div><button class="btn sm" data-a="pago" data-id="${x.t.id}">${I.cash} Pagó</button></div>`;
-    return`<div class="item"><div class="ic ${late?'late':'wait'}">${late?I.alert:I.clock}</div><div class="it"><b>Recordar a ${esc(firstName(x.t.nombre))}</b><span>${esc(p.nombre)} · ${when}</span></div>${canWA()?`<button class="btn sm wa" data-a="wa" data-id="${x.t.id}" data-e="${x.st.etapa}">${I.chat} Avisar</button>`:''}</div>`;
+    if(x.done)return`<div class="item done-t"><div class="ic done">${I.check}</div><div class="it"><b>${esc(firstName(x.t.nombre))} ya tiene su aviso</b><span>${esc(unidad(x.t.propiedadId))} · ${ETAPA_TXT[x.st.etapa]} · ${when}</span></div><button class="btn sm" data-a="pago" data-id="${x.t.id}">${I.cash} Pagó</button></div>`;
+    return`<div class="item"><div class="ic ${late?'late':'wait'}">${late?I.alert:I.clock}</div><div class="it"><b>Recordar a ${esc(firstName(x.t.nombre))}</b><span>${esc(unidad(x.t.propiedadId))} · ${when}</span></div>${canWA()?`<button class="btn sm wa" data-a="wa" data-id="${x.t.id}" data-e="${x.st.etapa}">${I.chat} Avisar</button>`:''}</div>`;
   }
   const mes=MESES[Number(curMonth().slice(5))-1];
   return`<div class="item${x.done?' done-t':''}"><div class="ic ${x.done?'done':'wait'}">${x.done?I.check:I[SERV[x.s].i]}</div><div class="it"><b>Recibos de ${SERV[x.s].n.toLowerCase()} de ${mes}</b><span>${x.n} de ${x.total} registrados${FREQ[x.s]>1?' · '+FREQ_TXT[x.s]:''}</span></div>${x.done?'':`<button class="btn sm" data-a="gasto" data-s="${x.s}">Registrar</button>`}</div>`;
@@ -1787,7 +1816,7 @@ function itemHtml0(x){
 function feed(){
   const out=[];
   for(const g of list('gastos')){const p=get('propiedades',g.propiedadId)||get('predios',g.propiedadId);out.push({c:'gastos',r:g,ic:SERV[g.servicio].i,cls:'s-'+g.servicio,t:SERV[g.servicio].n+' · '+(grpIds(g).length?grpNombres(g):(p?p.nombre:'—'))+(recNom(g)?' · '+recNom(g):''),s:mesLargo(g.mes)+(notaTxt(g)?' · '+notaTxt(g):''),amt:money(g.monto),f:'gastos',d:fmtD.format(new Date(g.updatedAt||Date.now())),m:g.mes,pid:g.propiedadId})}
-  for(const x of list('pagos')){const t=get('inquilinos',x.inquilinoId)||S.data.inquilinos[x.inquilinoId]||{};out.push({c:'pagos',r:x,ic:'cash',cls:'s-pago',t:'Pago de '+(t.nombre||'—'),s:'Renta de '+mesLargo(x.mes)+' · '+fechaLarga(x.fecha),amt:money(x.monto),f:'pagos',d:x.fecha||'',m:(x.fecha||'').slice(0,7),pid:t.propiedadId})}
+  for(const x of list('pagos')){const t=get('inquilinos',x.inquilinoId)||S.data.inquilinos[x.inquilinoId]||{};out.push({c:'pagos',r:x,ic:'cash',cls:'s-pago',t:'Pago de '+(t.nombre||'—'),s:unidad(x.propiedadId||t.propiedadId)+' · renta de '+mesLargo(x.mes)+' · '+fechaLarga(x.fecha),amt:money(x.monto),f:'pagos',d:x.fecha||'',m:(x.fecha||'').slice(0,7),pid:t.propiedadId})}
   for(const t of list('inquilinos')){const p=prop(t.propiedadId)||S.data.propiedades[t.propiedadId]||{};out.push({c:'inquilinos',r:t,ic:t.estado==='activo'?'userPlus':'userMinus',cls:'s-inq',t:(t.estado==='activo'?'Alta: ':'Baja: ')+t.nombre,s:(p.nombre||'')+' · '+(t.estado==='activo'?'desde el '+fechaLarga(t.fechaInicio):'salió el '+fechaLarga(t.fechaBaja)),amt:'',f:'inquilinos',d:(t.estado==='activo'?t.fechaInicio:t.fechaBaja)||'',m:((t.estado==='activo'?t.fechaInicio:t.fechaBaja)||'').slice(0,7),pid:t.propiedadId})}
   for(const a of list('avisos')){const t=get('inquilinos',a.inquilinoId)||S.data.inquilinos[a.inquilinoId]||{};out.push({c:'avisos',r:a,ic:'chat',cls:'s-aviso',t:'Aviso a '+(t.nombre||'—'),s:ETAPA_TXT[a.etapa]+' · '+fechaLarga(a.fecha),amt:'',f:'avisos',d:a.fecha||'',m:(a.fecha||'').slice(0,7),pid:t.propiedadId})}
   for(const m of list('mantenimientos')){out.push({c:'mantenimientos',r:m,ic:'wrench',cls:'s-mant',t:'Mantenimiento · '+mantNombre(m),s:m.motivo+' · '+fechaLarga(m.fecha)+(m.estado==='hecho'?'':' · pendiente'),amt:(m.costo===''||m.costo==null)?'':money(m.costo),f:'mant',d:m.fecha||'',m:String(m.fecha||'').slice(0,7),pid:'',pids:mantProps(m).map(x=>x.id)})}
@@ -1814,7 +1843,7 @@ const VIEWS={
     h+=`<button class="morebtn" data-a="mas">${I.plus} Más acciones</button>`;
     const ts=activos().filter(t=>!t.fechaBaja).map(t=>({t,st:estadoRenta(t)})).filter(x=>x.st&&x.st.dias<=5).sort((a,b)=>a.st.dias-b.st.dias);
     const cob=x=>{const late=x.st.dias<0,m=money(x.st.parcial?x.st.saldo:x.t.renta),av=canWA()?avisoMes(x.t,x.st):null;
-      return`<div class="gr cob"><button class="grmain" data-a="pdet" data-id="${x.t.propiedadId}" aria-label="Ver ficha de ${esc(x.t.nombre)}"><span class="ring ${late?'late':'soon'}" aria-hidden="true"></span><span class="gt"><b>${esc(firstName(x.t.nombre))}</b>${x.t.fechaBaja?`<span class="sale">${chipSalida(x.t).replace(/<[^>]+>/g,'')}</span>`:''}<span class="tm">${m}</span><span class="${late?'tlate':''}">${late?(-x.st.dias)+' día'+(x.st.dias===-1?'':'s')+' tarde':x.st.dias===0?'Paga hoy':'Paga en '+x.st.dias+' día'+(x.st.dias===1?'':'s')}</span>${av?`<em class="avis">${I.check} ${avisadoTxt(av)}</em>`:''}</span></button><button class="btn sm pri grbtn" data-a="pago" data-id="${x.t.id}" aria-label="Registrar renta de ${esc(firstName(x.t.nombre))}">Registrar renta</button></div>`};
+      return`<div class="gr cob"><button class="grmain" data-a="pdet" data-id="${x.t.propiedadId}" aria-label="Ver ficha de ${esc(x.t.nombre)}"><span class="ring ${late?'late':'soon'}" aria-hidden="true"></span><span class="gt"><b>${esc(firstName(x.t.nombre))}</b><small class="und">${esc(unidad(x.t.propiedadId))}</small>${x.t.fechaBaja?`<span class="sale">${chipSalida(x.t).replace(/<[^>]+>/g,'')}</span>`:''}<span class="tm">${m}</span><span class="${late?'tlate':''}">${late?(-x.st.dias)+' día'+(x.st.dias===-1?'':'s')+' tarde':x.st.dias===0?'Paga hoy':'Paga en '+x.st.dias+' día'+(x.st.dias===1?'':'s')}</span>${av?`<em class="avis">${I.check} ${avisadoTxt(av)}</em>`:''}</span></button><button class="btn sm pri grbtn" data-a="pago" data-id="${x.t.id}" aria-label="Registrar renta de ${esc(firstName(x.t.nombre))}">Registrar renta</button></div>`};
     if(ts.length){const tot=ts.reduce((a,x)=>a+(x.st.parcial?x.st.saldo:(+x.t.renta||0)),0),lt=ts.filter(x=>x.st.dias<0).length;
       h+=`<div class="group"><button class="gr cobtog" data-a="cobtog" aria-expanded="${OPENC}"><span class="gi gi-toro">${I.cash}</span><span class="gt"><b>Por cobrar</b><span>${ts.length} inquilino${ts.length===1?'':'s'} · ${money(tot)}</span>${lt?`<span class="tlate">${lt} atrasado${lt===1?'':'s'}</span>`:''}</span><span class="cnt2 ${lt?'c-rojo':'c-oro'}">${ts.length}</span><span class="chev${OPENC?' open':''}">${I.back}</span></button>${OPENC?ts.slice(0,5).map(cob).join('')+(ts.length>5?`<button class="gr" data-a="pago"><span class="gi gi-azul">${I.cash}</span><span class="gt"><b>Ver los ${ts.length-5} restantes</b></span><span class="chev">${I.back}</span></button>`:''):''}</div>`}
     else h+=`<h2 class="sech">Por cobrar</h2><div class="group"><div class="gr ok"><span class="gi gi-verde">${I.check}</span><span class="gt"><b>Rentas al corriente</b><span>Nadie debe por ahora</span></span></div></div>`;
@@ -1959,12 +1988,32 @@ function resumen(){
   const dif=tp.total?(tmc.total-tp.total)/tp.total:null;
   const pct=rm.esperado?Math.min(100,Math.round(rm.cobrado/rm.esperado*100)):0;
   let h=`<div class="mnav"><button class="btn sm" data-a="mprev" aria-label="Ver mes anterior" data-tip="Ver mes anterior">${I.back}</button><b>${mesLargo(m)}</b><button class="btn sm" data-a="mnext" aria-label="Ver mes siguiente" data-tip="Ver mes siguiente" ${m>=curMonth()?'disabled style="opacity:.4"':''}><span style="transform:rotate(180deg);display:flex">${I.back}</span></button></div><div class="grid2">`;
-  h+=`<div class="card"><div class="kl">Rentas cobradas${alHoy(m)}</div><div class="kpi">${money(rm.cobrado)}</div><div class="muted">de ${money(rm.esperado)} esperados</div><div class="bar"><i style="width:${pct}%"></i></div><p class="phrase">${rm.falta.length?'Faltan '+rm.falta.length+' de '+rm.total+' inquilinos.':'Todos pagaron este mes.'}</p>${rm.falta.length&&m===curMonth()?`<button class="btn sm" data-a="pago" style="margin-top:8px">${I.cash} Ver quién falta</button>`:''}</div>`;
-  h+=`<div class="card"><div class="kl">Servicios del mes${alHoy(m)}</div><div class="kpi">${money(tm.total)}</div><p class="phrase">${dif==null?'Aún no hay mes anterior para comparar.':Math.abs(dif)<0.03?'Casi igual que el mes pasado.':(dif>0?`<span class="up">Subió ${Math.round(dif*100)}%</span>`:`<span class="down">Bajó ${Math.round(-dif*100)}%</span>`)+' contra '+MESES[Number(addMonths(m,-1).slice(5))-1]+' en los mismos recibos ('+money(tp.total)+').'}</p><p class="muted small">${Object.keys(SERV).filter(s=>tm[s]>0||list('propiedades').some(p=>hasServ(p,s))).map(s=>SERV[s].n+' '+(list('gastos').some(g=>g.mes===m&&g.servicio===s)?money(tm[s]):'sin registrar')).join(' · ')}</p></div>`;
+  const MN=MESES[Number(m.slice(5))-1];
+  // Rentas: una fila por inquilino que debía pagar este mes
+  const fil=[];for(const t of list('inquilinos')){if(!prop(t.propiedadId))continue;const due=dueDate(m,Number(t.diaPago)||1);if(t.fechaInicio>due)continue;if(t.fechaBaja&&t.fechaBaja<due)continue;
+    const ps=list('pagos').filter(x=>x.inquilinoId===t.id&&x.mes===m),pag=ps.reduce((a,x)=>a+ +x.monto,0),r=+t.renta||0,h0=corrHasta(t);
+    let k,e;if(ps.length&&!(ps.every(esAbono)&&pag<r)){k=3;e='Pagó'}else if(ps.length){k=1;e='Abono, faltan '+money(r-pag)}else if(h0&&m<=h0){k=3;e='Al corriente'}else if(due<=today()){k=0;e='Falta'}else{k=2;e='Paga el '+fechaLarga(due)}
+    fil.push({t,pag,r,k,e})}
+  fil.sort((a,b)=>a.k-b.k||a.t.nombre.localeCompare(b.t.nombre,'es'));
+  const frow=x=>`<tr><td><b>${esc(x.t.nombre)}</b><small class="und">${esc(unidad(x.t.propiedadId))}</small></td><td class="num">${x.pag?money(x.pag):'—'}<small class="und">de ${money(x.r)}</small></td><td><span class="est e${x.k}">${x.e}</span></td></tr>`;
+  const pend=fil.filter(x=>x.k<3),ok=fil.filter(x=>x.k===3);
+  const thead='<thead><tr><th scope="col">Inquilino</th><th scope="col" class="num">Pagado</th><th scope="col">Estado</th></tr></thead>';
+  h+=`<section class="card rcard"><div class="kl">Rentas de ${mesLargo(m)}${alHoy(m)}</div><div class="kpi">${money(rm.cobrado)}</div><div class="muted">de ${money(rm.esperado)} esperados · pagaron ${ok.length} de ${fil.length}</div><div class="bar"><i style="width:${pct}%"></i></div>
+    ${fil.length?`${pend.length?`<h3 class="rh">Pendientes (${pend.length})</h3><table class="rt">${thead}<tbody>${pend.map(frow).join('')}</tbody></table>`:'<p class="phrase">Todos pagaron este mes.</p>'}
+    ${ok.length?`<details class="more"${pend.length?'':' open'}><summary class="btn sm">Ver los que pagaron (${ok.length})</summary><table class="rt">${thead}<tbody>${ok.map(frow).join('')}</tbody></table></details>`:''}`:`<p class="muted">No hay inquilinos con renta en ${MN}.</p>`}
+    <div class="rlinks">${pend.some(x=>x.k===0)&&m===curMonth()?`<button class="btn sm pri" data-a="pago">${I.cash} Registrar renta</button>`:''}<button class="btn sm" data-a="rhist" data-f="pagos" data-m="${m}">${I.list} Ver pagos en Historial</button></div></section>`;
+  // Servicios: tabla por servicio, este mes contra el anterior
+  const pm=addMonths(m,-1),tpp=totalMes(pm),sv=Object.keys(SERV).filter(s=>tm[s]>0||tpp[s]>0||list('propiedades').some(p=>hasServ(p,s)));
+  h+=`<section class="card"><div class="kl">Servicios de ${mesLargo(m)}${alHoy(m)}</div><div class="kpi">${money(tm.total)}</div><p class="phrase">${dif==null?'Aún no hay mes anterior para comparar.':Math.abs(dif)<0.03?'Casi igual que el mes pasado.':(dif>0?`<span class="up">Subió ${Math.round(dif*100)}%</span>`:`<span class="down">Bajó ${Math.round(-dif*100)}%</span>`)+' contra '+MESES[Number(pm.slice(5))-1]+' en los mismos recibos.'}</p>
+    <table class="rt"><thead><tr><th scope="col">Servicio</th><th scope="col" class="num">${mesCorto(m)}</th><th scope="col" class="num">${mesCorto(pm)}</th></tr></thead><tbody>${sv.map(s=>{const reg=list('gastos').some(g=>g.mes===m&&g.servicio===s);return`<tr><td>${SERV[s].n}</td><td class="num">${reg?money(tm[s]):'<span class="muted">sin registrar</span>'}</td><td class="num">${tpp[s]?money(tpp[s]):'—'}</td></tr>`}).join('')}<tr class="tot"><td>Total</td><td class="num">${money(tm.total)}</td><td class="num">${money(tpp.total)}</td></tr></tbody></table>
+    ${proyN?`<p class="muted small" style="margin-top:10px">Para el próximo mes calcula unos ${money(proy)} de servicios, según tus últimos recibos.</p>`:''}
+    <div class="rlinks"><button class="btn sm" data-a="rhist" data-f="gastos" data-m="${m}">${I.list} Ver recibos en Historial</button></div></section>`;
+  // Mantenimientos
+  const mms=list('mantenimientos').filter(x=>String(x.fecha).slice(0,7)===m).sort((a,b)=>String(a.fecha).localeCompare(String(b.fecha)));
   const mm=mantMes(m);
-  if(mm.n)h+=`<div class="card"><div class="kl">Mantenimientos${alHoy(m)}</div><div class="kpi">${money(mm.total)}</div><p class="phrase">${mm.n} mantenimiento${mm.n>1?'s':''} en ${MESES[Number(m.slice(5))-1]}.</p></div>`;
-  h+=`<div class="card"><div class="kl">Te queda${alHoy(m)}</div><div class="kpi">${money(rm.cobrado-tm.total-mm.total)}</div><p class="phrase">Rentas cobradas menos servicios${mm.n?' y mantenimientos':''} de ${MESES[Number(m.slice(5))-1]}.</p></div>`;
-  h+=`<div class="card"><div class="kl">Para el próximo mes</div><div class="kpi">${proyN?money(proy):'—'}</div><p class="phrase">${proyN?'Es lo que normalmente pagas de servicios, según tus últimos recibos.':'Necesito al menos 2 meses de recibos para calcularlo.'}</p></div>`;
+  h+=`<section class="card"><div class="kl">Mantenimientos de ${mesLargo(m)}</div>${mms.length?`<div class="kpi">${money(mm.total)}</div>`:''}${mms.length?`<table class="rt"><thead><tr><th scope="col">Fecha</th><th scope="col">Dónde</th><th scope="col" class="num">Costo</th></tr></thead><tbody>${mms.map(x=>`<tr><td>${fechaLarga(x.fecha)}</td><td>${esc(mantNombre(x))}<small class="und">${esc(x.motivo||'')}</small></td><td class="num">${x.costo!==''&&x.costo!=null?money(x.costo):'—'}</td></tr>`).join('')}</tbody></table><div class="rlinks"><button class="btn sm" data-a="rhist" data-f="mant" data-m="${m}">${I.list} Ver en Historial</button></div>`:`<p class="muted">Sin mantenimientos en ${MN}.</p>`}</section>`;
+  // Te queda: la cuenta completa
+  h+=`<section class="card"><div class="kl">Te queda en ${mesLargo(m)}${alHoy(m)}</div><div class="kpi">${money(rm.cobrado-tm.total-mm.total)}</div><table class="rt cuenta"><tbody><tr><td>Rentas cobradas</td><td class="num">${money(rm.cobrado)}</td></tr><tr><td>Menos servicios</td><td class="num">− ${money(tm.total)}</td></tr>${mm.total?`<tr><td>Menos mantenimientos</td><td class="num">− ${money(mm.total)}</td></tr>`:''}<tr class="tot"><td>Te queda</td><td class="num">${money(rm.cobrado-tm.total-mm.total)}</td></tr></tbody></table></section>`;
   h+='</div><div class="sep"></div>';
   h+=`<section class="card"><div class="kl">Lo que cambió</div><h2 style="font-size:22px;margin:4px 0 8px">${big.length?big.length+' recibo'+(big.length>1?'s':'')+' fuera de lo normal':'Todo dentro de lo normal'}</h2>`;
   for(const x of big){const k=x.p.id+'|'+x.s+'|'+m;const c=coms.find(c=>c.clave===k);const up=x.pct>0;
