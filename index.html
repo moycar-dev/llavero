@@ -602,7 +602,7 @@ nav.tabs{background:#fff;border-top:1px solid var(--line)}
 
 <script>
 'use strict';
-const VER='1.9.1', TZ='America/Mexico_City', LSK='trazacasa:v1';
+const VER='1.9.2', TZ='America/Mexico_City', LSK='trazacasa:v1';
 const DEMO=new URLSearchParams(location.search).has('demo');
 const COLS={
   predios:['nombre','direccion','predialMonto','predialFecha','predialClave','predialPagado','notas','incluidos'],
@@ -799,7 +799,7 @@ function chipRenta0(st){
 }
 function mensaje(t,st,etapa){
   const p=prop(t.propiedadId)||{},c=cfg();
-  const tpl=c.plantillas[etapa==='prev'?'prev':'gen'];
+  const tpl=c.plantillas.prev;  /* un solo mensaje de renta: el de Configuración, igual en el recordatorio y en el botón de cada inquilino */
   const v={nombre:firstName(t.nombre),mes:st?MESES[Number(st.mes.slice(5))-1]:'',propiedad:p.nombre||'',monto:money(st&&st.parcial?st.saldo:t.renta),fecha:st?fechaLarga(st.due):'',dias:st?Math.abs(st.dias):'',cuando:st?cuandoRenta(st.due,st.dias):'',propietario:c.propietario||S.deviceName||''};
   return tpl.replace(/\{(\w+)\}/g,(m,k)=>k in v?v[k]:m);
 }
@@ -1886,11 +1886,11 @@ function ajustes(){
   pushEstado();
 }
 function plantillas(){
-  const c=cfg();const lab={recibo:'Recibo al recibir un pago de renta',prev:'Recordatorio de renta (1 día hábil antes)',gen:'Mensaje de renta del mes (botón de la propiedad)',mant:'Aviso de mantenimiento',mantfin:'Cuando termina el mantenimiento'};
+  const c=cfg();const lab={recibo:'Recibo al recibir un pago de renta',prev:'Mensaje de renta (recordatorio y botón «Mensaje de renta» de cada inquilino)',gen:'',mant:'Aviso de mantenimiento',mantfin:'Cuando termina el mantenimiento'};
   let h=shead('Mensajes de WhatsApp')+`<p class="muted small">Puedes usar: {nombre} {propiedad} {monto} {fecha} {mes} {propietario}. En el recibo también {montodec} {letra} {fechapago} {desde} {hasta} {inquilino} {inmueble}; la firma sale del nombre de arriba. En el recordatorio, {cuando} pone «mañana» o el día de la renta. En mantenimiento también {cuando} {motivo} {corte} {restab}.</p>
     <label class="f" for="pl_prop">Tu nombre completo (firma del recibo)</label><input class="inp" id="pl_prop" maxlength="60" value="${esc(c.propietario)}" placeholder="Ej. Lic. Rodolfo Alcacio Trujillo">
     <label class="f" for="pl_neg">Nombre del negocio (opcional)</label><input class="inp" id="pl_neg" maxlength="80" value="${esc(c.negocio)}"><label class="f" for="pl_tel">Tu WhatsApp (10 dígitos)</label><input class="inp" id="pl_tel" inputmode="tel" maxlength="14" value="${esc(c.telPropietario)}"><p class="hint">A este número llega el aviso cuando alguien retira algo del inventario.</p>`;
-  for(const k of Object.keys(DEF_PLANT))h+=`<label class="f" for="pl_${k}">${lab[k]}</label><textarea class="inp" id="pl_${k}" maxlength="500">${esc(c.plantillas[k])}</textarea>`;
+  for(const k of Object.keys(DEF_PLANT).filter(k=>k!=='gen'))h+=`<label class="f" for="pl_${k}">${lab[k]}</label><textarea class="inp" id="pl_${k}" maxlength="500">${esc(c.plantillas[k])}</textarea>`;
   const t=activos()[0];
   if(t)h+=`<label class="f">Así le llega a ${esc(firstName(t.nombre))}:</label><div class="waprev">${esc(mensaje(t,estadoRenta(t)||{mes:curMonth(),due:addDays(today(),1),dias:1},'prev'))}</div>`;
   sheet(h+`<div class="sep"></div><button class="btn pri big full" data-a="pl-save">${I.check} Guardar mensajes</button>`);
