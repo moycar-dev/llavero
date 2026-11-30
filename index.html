@@ -605,6 +605,9 @@ nav.tabs{background:#fff;border-top:1px solid var(--line)}
 .gt .tlate{color:var(--rojo);font-weight:600}
 .okc{flex:none;display:flex;color:var(--azul)}.okc svg{width:22px;height:22px}
 @media (max-width:360px){.grbtn{padding:6px 10px!important;font-size:15px!important}}
+
+.waq{font-size:20px;line-height:1.45;margin:4px 2px 6px;color:var(--ink)}
+.btn.wa.big svg{display:inline-block!important}
 </style>
 <meta name="color-scheme" content="only light">
 </head>
@@ -624,7 +627,7 @@ nav.tabs{background:#fff;border-top:1px solid var(--line)}
 
 <script>
 'use strict';
-const VER='1.9.4', TZ='America/Mexico_City', LSK='trazacasa:v1';
+const VER='1.9.5', TZ='America/Mexico_City', LSK='trazacasa:v1';
 const DEMO=new URLSearchParams(location.search).has('demo');
 const COLS={
   predios:['nombre','direccion','predialMonto','predialFecha','predialClave','predialPagado','notas','incluidos'],
@@ -977,7 +980,7 @@ function toast(msg,undo,bad){
 let F=null;
 function sheet(html){const fresh=$('#sheet').hidden;if(fresh){const a=document.activeElement;SHEET_FROM=a&&a!==document.body?a:null}html=html.replace('§CERRAR§',/<(input|textarea|select)\b/.test(html)?'Cancelar':'Cerrar');const w=$('#sheet');w.innerHTML='<div class="sheet'+(fresh?'':' still')+'" role="dialog" aria-modal="true">'+html+'</div>';w.hidden=false;w.firstChild.scrollTop=0;const f=w.querySelector('[data-focus]');if(f)setTimeout(()=>{try{f.focus();if(f.id==='fmonto'&&f.value)f.select()}catch(e){}},260);else if(!w.contains(document.activeElement)){const s=w.firstChild;s.tabIndex=-1;try{s.focus({preventScroll:true})}catch(e){}}}
 let SHEET_FROM=null;
-function closeSheet(){$('#sheet').hidden=true;$('#sheet').innerHTML='';F=null;const o=SHEET_FROM;SHEET_FROM=null;if(o&&o.isConnected)try{o.focus()}catch(e){}}
+function closeSheet(){if(F&&F.flow==='waok')PEND_WA=null;$('#sheet').hidden=true;$('#sheet').innerHTML='';F=null;const o=SHEET_FROM;SHEET_FROM=null;if(o&&o.isConnected)try{o.focus()}catch(e){}}
 function shead(q,ctx){return`<div class="shead">${F&&F.hist&&F.hist.length?`<button class="btn sm" data-a="back">${I.back} Regresar</button>`:'<span></span>'}<button class="btn sm" data-a="close">${I.x} §CERRAR§</button></div><h2 class="q">${q}</h2>${ctx?'<div class="ctx">'+ctx+'</div>':''}`}
 function startFlow(name,init){F=Object.assign({flow:name,hist:[],step:'start'},init||{});FLOWS[name].start()}
 function go(step){F.hist.push(F.step);F.step=step;FLOWS[F.flow][step]()}
@@ -1366,13 +1369,23 @@ function updPago(){const e=document.getElementById('mfmt');if(!e||!F||F.flow!=='
 /* Monto con comas mientras se escribe: 65000 → 65,000 */
 function fmtMonto(i){const raw=i.value,pos=i.selectionStart==null?raw.length:i.selectionStart,antes=raw.slice(0,pos).replace(/[^\d.]/g,'').length,c=raw.replace(/[^\d.]/g,''),k=c.indexOf('.');const ent=(k<0?c:c.slice(0,k)).replace(/^0+(?=\d)/,'').slice(0,9),dec=k<0?'':'.'+c.slice(k+1).replace(/\./g,'').slice(0,2);const f=(ent?Number(ent).toLocaleString('en-US'):(dec?'0':''))+dec;if(f!==raw){i.value=f;let n=0,q=0;while(q<f.length&&n<antes){if(/[\d.]/.test(f[q]))n++;q++}try{i.setSelectionRange(q,q)}catch(e){}}}
 function parseMonto(){const n=num(val('fmonto'));if(!(n>0)||n>10000000){showErr('Escribe una cantidad válida.');return null}return Math.round(n*100)/100}
+let PEND_WA=null,PEND_T=null;
+/* Al regresar de WhatsApp: ¿se envió a la persona correcta? */
+function preguntarWA(){const pw=PEND_WA;if(!pw)return;const t=get('inquilinos',pw.tid);if(!t){PEND_WA=null;return}const p=prop(t.propiedadId)||{};
+  F={flow:'waok',hist:[]};
+  sheet(`<div class="shead"><span></span><span></span></div><h2 class="q">¿Se envió el mensaje?</h2><p class="waq">¿Le mandaste el mensaje de renta a <b>${esc(t.nombre)}</b>${p.nombre?' de <b>'+esc(p.nombre)+'</b>':''}?</p><div class="sep"></div><button class="btn wa big full" data-a="wa-ok">${I.check} Listo, ya se envió</button><div class="sep" style="height:10px"></div><button class="btn full" data-a="wa-no">No se envió</button>`)}
+function volverDeWA(from){if(!from){closeSheet();return}
+  if(from.flow==='avisos'){F={flow:'avisos',hist:[]};FLOWS.avisos.lista();return}
+  if(from.flow==='pdet'){F={flow:'pdet',hist:[]};pdet(from.pid);return}
+  if(from.flow==='dia'){F={flow:'dia',hist:[],cat:from.cat};diaSheet();return}
+  closeSheet()}
 function abrirWA(t,etapa,registrar){
   if(!canWA())return;
   const tel=telWa(t.telefono);
   if(!tel){toast('Falta el WhatsApp de '+firstName(t.nombre)+'. Agrégalo en Historial o Propiedades.',null,true);return}
   const st=estadoRenta(t);
   window.open('https://wa.me/'+tel+'?text='+encodeURIComponent(mensaje(t,st,etapa)),'_blank','noopener');
-  if(registrar&&st&&etapa&&!list('avisos').some(a=>a.inquilinoId===t.id&&a.mes===st.mes&&a.etapa===etapa&&a.fecha===today()))commit([{c:'avisos',r:{id:uid(),inquilinoId:t.id,mes:st.mes,etapa,fecha:today()}}],'Aviso a '+firstName(t.nombre)+' registrado como enviado');
+  if(registrar&&st&&etapa){PEND_WA={tid:t.id,mes:st.mes,etapa,from:F?{flow:F.flow,cat:F.cat,pid:t.propiedadId}:null,at:Date.now()};clearTimeout(PEND_T);PEND_T=setTimeout(()=>{if(PEND_WA&&!document.hidden)preguntarWA()},2500)}
 }
 const ACT={
   close:closeSheet,back,
@@ -1569,7 +1582,11 @@ const ACT={
     const r=Object.assign({},base,{nombre,tipo:F.tipo,renta:Math.round(renta*100)/100,diaPago:Number(val('fdia')),servicios:Object.keys(SERV).filter(s=>F.serv.includes(s)&&!F.inc.includes(s)&&!(F.incH||[]).includes(s)).join(','),incluidos:pid?'':Object.keys(SERV).filter(s=>F.inc.includes(s)).join(','),direccion:val('fdir'),notas:val('fnota'),predioId:pid,interior:inter||base.interior||''},pr);
     closeSheet();commit([{c:'propiedades',r}],'Propiedad guardada')},
   pdet(d){F={flow:'pdet',hist:[]};pdet(d.id)},
-  wa(d){const t=get('inquilinos',d.id);if(!t)return;const st=estadoRenta(t);const e=d.e||(st?(st.dias<0?'venc':'prev'):null);abrirWA(t,e,!!e);if(F&&F.flow==='pdet'&&e)setTimeout(()=>{if(F&&F.flow==='pdet')pdet(t.propiedadId)},60)},
+  wa(d){const t=get('inquilinos',d.id);if(!t)return;const st=estadoRenta(t);const e=d.e||(st?(st.dias<0?'venc':'prev'):null);abrirWA(t,e,!!e)},
+  'wa-ok'(){const pw=PEND_WA;PEND_WA=null;clearTimeout(PEND_T);if(!pw)return closeSheet();const t=get('inquilinos',pw.tid);
+    if(t&&!list('avisos').some(a=>a.inquilinoId===pw.tid&&a.mes===pw.mes&&a.etapa===pw.etapa&&a.fecha===today()))commit([{c:'avisos',r:{id:uid(),inquilinoId:pw.tid,mes:pw.mes,etapa:pw.etapa,fecha:today()}}],'Listo: aviso a '+firstName(t.nombre)+' registrado');
+    volverDeWA(pw.from)},
+  'wa-no'(){const pw=PEND_WA;PEND_WA=null;clearTimeout(PEND_T);toast('No se registró el aviso. Puedes volver a intentarlo.');volverDeWA(pw&&pw.from)},
   coment(d){startFlow('coment',{clave:d.k,ctx:`<span class="chip off">${esc(d.t)}</span>`})},
   'c-save'(){const txt=val('ftxt');if(!txt)return showErr('Escribe un comentario.');const ex=list('comentarios').find(c=>c.clave===F.clave);
     const r=ex?Object.assign({},ex,{texto:txt,fecha:today()}):{id:uid(),clave:F.clave,texto:txt,fecha:today()};closeSheet();commit([{c:'comentarios',r}],'Comentario guardado')},
@@ -1987,7 +2004,7 @@ if(e.target.id==='fini'&&F&&F.flow==='alta'&&F.dur&&F.dur!=='otra'&&F.dur!=='ind
   if(e.target.id==='ffin'&&F&&F.flow==='renov')updRen()});
 document.addEventListener('focusout',e=>{if(e.target.id==='fmonto'&&F&&(F.flow==='pago'||F.flow==='gasto')&&!(num(e.target.value)>0)&&!(e.relatedTarget&&e.relatedTarget.closest&&e.relatedTarget.closest('[data-a="close"],[data-a="back"]')))showErr('Escribe cuánto fue, por ejemplo 6,500.')});
 document.addEventListener('input',e=>{if(e.target.id==='fdebe'&&F)F.debeDesde=e.target.value;if(e.target.id==='fmonto'){const fe=$('#ferr');if(fe)fe.hidden=true;fmtMonto(e.target);if(F&&F.flow==='gasto'){F.okRaro=null;const w=document.getElementById('pwarn');if(w)w.hidden=true}if(F&&F.flow==='pago'){F.abono=null;F.okAlto=false;const w=document.getElementById('pwarn');if(w)w.hidden=true;updPago()}}if(e.target.id==='fau'&&F&&F.flow==='renov')updRen();if(e.target.id==='fmonto'&&F&&F.flow==='gasto'&&F.multi)updRep()});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){render();sync()}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){render();sync();if(PEND_WA)setTimeout(preguntarWA,120)}});
 setInterval(()=>{if(!document.hidden)sync()},60000);
 setInterval(renderHeader,30000);
 
