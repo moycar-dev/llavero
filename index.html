@@ -583,6 +583,28 @@ body,header.top,main{background:#fff}
 .gr .ring.soon{box-shadow:inset 0 0 0 4px var(--oro)}
 .gr .chev{color:var(--line2)}
 nav.tabs{background:#fff;border-top:1px solid var(--line)}
+
+/* v1.9.4 · estado "avisado" del mensaje de renta */
+.btn.wa.sent{background:#fff;color:var(--azul);border:1.5px solid var(--azul)}
+.btn.wa.sent svg{display:inline-block!important}
+.avis{display:inline-flex;align-items:center;gap:4px;font-style:normal;font-size:15px;font-weight:600;color:var(--azul);background:var(--azul-l);border-radius:8px;padding:2px 8px;margin-top:4px}
+.gt b .avis{margin:0 0 0 8px;vertical-align:middle}
+.avis svg{width:14px;height:14px}
+.avisrow{flex-basis:100%;margin:0 0 2px}
+
+/* v1.9.4 · Inicio: Por cobrar con acción y Tu día por categorías */
+.sech{display:flex;align-items:center;gap:10px}.sechn{font-size:17px;font-weight:600;color:var(--muted)}
+.sechl{margin-left:auto;font-size:17px;font-weight:600;padding:8px 0}
+.gr.cob{gap:10px;padding:10px 12px 10px 0}
+.grmain{flex:1;min-width:0;display:flex;align-items:center;gap:14px;min-height:56px;padding:2px 0 2px 16px;background:none;border:0;text-align:left;font:inherit;color:var(--ink)}
+.gr.cob+.gr::before,.gr+.gr.cob::before{left:62px}
+.grbtn{flex:none;min-height:48px!important;padding:6px 14px!important;font-size:16px!important;border-radius:12px!important}
+.gt .avis{align-self:flex-start;margin-top:4px}
+.cnt2{flex:none;min-width:30px;height:30px;padding:0 8px;border-radius:15px;background:var(--azul);color:#fff;font-size:16px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.gt .tm{color:var(--ink);font-variant-numeric:tabular-nums}
+.gt .tlate{color:var(--rojo);font-weight:600}
+.okc{flex:none;display:flex;color:var(--azul)}.okc svg{width:22px;height:22px}
+@media (max-width:360px){.grbtn{padding:6px 10px!important;font-size:15px!important}}
 </style>
 <meta name="color-scheme" content="only light">
 </head>
@@ -602,7 +624,7 @@ nav.tabs{background:#fff;border-top:1px solid var(--line)}
 
 <script>
 'use strict';
-const VER='1.9.3', TZ='America/Mexico_City', LSK='trazacasa:v1';
+const VER='1.9.4', TZ='America/Mexico_City', LSK='trazacasa:v1';
 const DEMO=new URLSearchParams(location.search).has('demo');
 const COLS={
   predios:['nombre','direccion','predialMonto','predialFecha','predialClave','predialPagado','notas','incluidos'],
@@ -793,6 +815,8 @@ function estadoRenta(t){
   }
   return null;
 }
+function avisoMes(t,st){if(!st)return null;return list('avisos').filter(a=>a.inquilinoId===t.id&&a.mes===st.mes).sort((a,b)=>String(b.fecha).localeCompare(String(a.fecha))||(b.updatedAt||0)-(a.updatedAt||0))[0]||null}
+function avisadoTxt(a){return a?(a.fecha===today()?'Avisado hoy':'Avisado el '+fechaLarga(a.fecha)):''}
 function avisoDe(t,st){return list('avisos').find(a=>a.inquilinoId===t.id&&a.mes===st.mes&&a.etapa===st.etapa)}
 function chipRenta(st){return chipRenta0(st)+(st&&st.parcial?`<span class="chip warn">Le faltan ${money(st.saldo)}</span>`:'')}
 function chipRenta0(st){
@@ -1348,7 +1372,7 @@ function abrirWA(t,etapa,registrar){
   if(!tel){toast('Falta el WhatsApp de '+firstName(t.nombre)+'. Agrégalo en Historial o Propiedades.',null,true);return}
   const st=estadoRenta(t);
   window.open('https://wa.me/'+tel+'?text='+encodeURIComponent(mensaje(t,st,etapa)),'_blank','noopener');
-  if(registrar&&st&&etapa)commit([{c:'avisos',r:{id:uid(),inquilinoId:t.id,mes:st.mes,etapa,fecha:today()}}],'Aviso registrado como enviado');
+  if(registrar&&st&&etapa&&!list('avisos').some(a=>a.inquilinoId===t.id&&a.mes===st.mes&&a.etapa===etapa&&a.fecha===today()))commit([{c:'avisos',r:{id:uid(),inquilinoId:t.id,mes:st.mes,etapa,fecha:today()}}],'Aviso a '+firstName(t.nombre)+' registrado como enviado');
 }
 const ACT={
   close:closeSheet,back,
@@ -1358,6 +1382,7 @@ const ACT={
   'pfil-off'(){PFIL=false;render()},
   ajustes(){F={flow:'aj',hist:[]};ajustes()},
   dia(){F={flow:'dia',hist:[]};diaSheet()},
+  diacat(d){F={flow:'dia',hist:[],cat:d.c};diaSheet()},
   gasto(d){startFlow('gasto',Object.assign(d.s?{s:d.s}:{},d.id?{pid:d.id}:{}))},
   pago(d){startFlow('pago',d.id?{tid:d.id}:{})},
   alta(d){startFlow('alta',d.id?{pid:d.id}:{})},
@@ -1544,7 +1569,7 @@ const ACT={
     const r=Object.assign({},base,{nombre,tipo:F.tipo,renta:Math.round(renta*100)/100,diaPago:Number(val('fdia')),servicios:Object.keys(SERV).filter(s=>F.serv.includes(s)&&!F.inc.includes(s)&&!(F.incH||[]).includes(s)).join(','),incluidos:pid?'':Object.keys(SERV).filter(s=>F.inc.includes(s)).join(','),direccion:val('fdir'),notas:val('fnota'),predioId:pid,interior:inter||base.interior||''},pr);
     closeSheet();commit([{c:'propiedades',r}],'Propiedad guardada')},
   pdet(d){F={flow:'pdet',hist:[]};pdet(d.id)},
-  wa(d){const t=get('inquilinos',d.id);if(t)abrirWA(t,d.e||null,!!d.e)},
+  wa(d){const t=get('inquilinos',d.id);if(!t)return;const st=estadoRenta(t);const e=d.e||(st?(st.dias<0?'venc':'prev'):null);abrirWA(t,e,!!e);if(F&&F.flow==='pdet'&&e)setTimeout(()=>{if(F&&F.flow==='pdet')pdet(t.propiedadId)},60)},
   coment(d){startFlow('coment',{clave:d.k,ctx:`<span class="chip off">${esc(d.t)}</span>`})},
   'c-save'(){const txt=val('ftxt');if(!txt)return showErr('Escribe un comentario.');const ex=list('comentarios').find(c=>c.clave===F.clave);
     const r=ex?Object.assign({},ex,{texto:txt,fecha:today()}):{id:uid(),clave:F.clave,texto:txt,fecha:today()};closeSheet();commit([{c:'comentarios',r}],'Comentario guardado')},
@@ -1672,10 +1697,13 @@ function tuDia(){
   items.sort((a,b)=>(a.done-b.done)||(dg(a)-dg(b)));
   return items;
 }
+const DIA_CATS=[['aviso','Avisos de renta','chat'],['recibo','Recibos del mes','bolt'],['contrato','Contratos y salidas','key'],['mant','Mantenimiento','wrench'],['predial','Predial','home']];
+const DIA_K={salida:'contrato'};
+function diaCats(it){return DIA_CATS.map(([k,n,i])=>{const xs=it.filter(x=>(DIA_K[x.k]||x.k)===k);return{k,n,i,p:xs.filter(x=>!x.done).length,d:xs.filter(x=>x.done).length,tot:xs.length}}).filter(c=>c.tot)}
 function diaSheet(keep){
   const el=$('#sheet .sheet');const sc=keep&&el?el.scrollTop:0;
-  const it=tuDia(),done=it.filter(x=>x.done).length;
-  sheet(shead('Tu día',`<span class="chip off">${done} de ${it.length} listos</span>`)+`<div class="prog" style="margin:0 2px 8px"><i style="width:${it.length?Math.round(done/it.length*100):100}%"></i></div>`+(canWA()&&it.filter(x=>x.k==='aviso'&&!x.done).length?`<button class="btn wa full" data-a="avisos-cola" style="margin-bottom:8px">${I.chat} Avisar a los de hoy (${it.filter(x=>x.k==='aviso'&&!x.done).length})</button>`:'')+(it.length?it.map(itemHtml).join(''):'<p class="muted">Nada pendiente por hoy.</p>')+(S.nDesc?`<div class="sep"></div><button class="btn sm" data-a="desc-reset">Volver a mostrar ${S.nDesc} quitado${S.nDesc>1?'s':''}</button>`:''));
+  const cat=F&&F.cat,cn=cat&&(DIA_CATS.find(c=>c[0]===cat)||[])[1];const it=tuDia().filter(x=>!cat||(DIA_K[x.k]||x.k)===cat),done=it.filter(x=>x.done).length;
+  sheet(shead(cn||'Tu día',`<span class="chip off">${done} de ${it.length} listos</span>`)+`<div class="prog" style="margin:0 2px 8px"><i style="width:${it.length?Math.round(done/it.length*100):100}%"></i></div>`+(canWA()&&it.filter(x=>x.k==='aviso'&&!x.done).length?`<button class="btn wa full" data-a="avisos-cola" style="margin-bottom:8px">${I.chat} Avisar a los de hoy (${it.filter(x=>x.k==='aviso'&&!x.done).length})</button>`:'')+(it.length?it.map(itemHtml).join(''):'<p class="muted">Nada pendiente por hoy.</p>')+(S.nDesc?`<div class="sep"></div><button class="btn sm" data-a="desc-reset">Volver a mostrar ${S.nDesc} quitado${S.nDesc>1?'s':''}</button>`:''));
   if(keep){const e=$('#sheet .sheet');if(e)e.scrollTop=sc}
 }
 function itemHtml(x){const h=itemHtml0(x);const i=h.lastIndexOf('</div>');return h.slice(0,i)+`<button class="btn sm xb" data-a="desc" data-k="${esc(x.key||'')}" aria-label="Quitar este aviso">${I.x}</button>`+h.slice(i)}
@@ -1726,8 +1754,12 @@ const VIEWS={
     h+=`<div class="quick"><button class="qb" data-a="gasto"><span class="qi qi-oro">${I.bolt}</span><span class="qt">Subir recibo</span><span class="qs">Luz, agua, gas</span></button><button class="qb" data-a="pago"><span class="qi qi-azul">${I.cash}</span><span class="qt">Registrar renta</span><span class="qs">Pago de un inquilino</span></button></div>`;
     h+=`<button class="morebtn" data-a="mas">${I.plus} Más acciones</button>`;
     const ts=activos().map(t=>({t,st:estadoRenta(t)})).filter(x=>x.st&&x.st.dias<=5).sort((a,b)=>a.st.dias-b.st.dias);
-    const row=x=>{const late=x.st.dias<0,m=money(x.st.parcial?x.st.saldo:x.t.renta);return`<button class="gr" data-a="pago" data-id="${x.t.id}"><span class="ring ${late?'late':'soon'}" aria-hidden="true"></span><span class="gt"><b>${esc(firstName(x.t.nombre))}</b><span>${late?'Debe '+m+', '+(-x.st.dias)+' día'+(x.st.dias===-1?'':'s')+' tarde':x.st.dias===0?'Paga hoy '+m:'Paga '+m+' en '+x.st.dias+' día'+(x.st.dias===1?'':'s')}</span></span><span class="chev">${I.back}</span></button>`};
-    h+=`<h2 class="sech">Pendientes</h2><div class="group"><button class="gr" data-a="dia"><span class="gi gi-rojo">${I.clock}</span><span class="gt"><b>Tu día</b><span>${pend?pend+(pend===1?' cosa por hacer':' cosas por hacer'):'Todo al día'}</span></span>${pend?`<span class="badge" aria-label="${pend} pendientes">${pend}</span>`:''}<span class="chev">${I.back}</span></button>${ts.slice(0,4).map(row).join('')}${ts.length>4?`<button class="gr" data-a="pago"><span class="gi gi-azul">${I.cash}</span><span class="gt"><b>${ts.length-4} más por cobrar</b></span><span class="chev">${I.back}</span></button>`:''}${ts.length?'':`<div class="gr ok"><span class="gi gi-verde">${I.check}</span><span class="gt"><b>Rentas al corriente</b><span>Nadie debe por ahora</span></span></div>`}</div>`;
+    const cob=x=>{const late=x.st.dias<0,m=money(x.st.parcial?x.st.saldo:x.t.renta),av=canWA()?avisoMes(x.t,x.st):null;
+      return`<div class="gr cob"><button class="grmain" data-a="pdet" data-id="${x.t.propiedadId}" aria-label="Ver ficha de ${esc(x.t.nombre)}"><span class="ring ${late?'late':'soon'}" aria-hidden="true"></span><span class="gt"><b>${esc(firstName(x.t.nombre))}</b><span class="tm">${m}</span><span class="${late?'tlate':''}">${late?(-x.st.dias)+' día'+(x.st.dias===-1?'':'s')+' tarde':x.st.dias===0?'Paga hoy':'Paga en '+x.st.dias+' día'+(x.st.dias===1?'':'s')}</span>${av?`<em class="avis">${I.check} ${avisadoTxt(av)}</em>`:''}</span></button><button class="btn sm pri grbtn" data-a="pago" data-id="${x.t.id}" aria-label="Registrar renta de ${esc(firstName(x.t.nombre))}">Registrar renta</button></div>`};
+    if(ts.length)h+=`<h2 class="sech">Por cobrar <span class="sechn">${ts.length}</span></h2><div class="group">${ts.slice(0,5).map(cob).join('')}${ts.length>5?`<button class="gr" data-a="pago"><span class="gi gi-azul">${I.cash}</span><span class="gt"><b>Ver los ${ts.length-5} restantes</b></span><span class="chev">${I.back}</span></button>`:''}</div>`;
+    else h+=`<h2 class="sech">Por cobrar</h2><div class="group"><div class="gr ok"><span class="gi gi-verde">${I.check}</span><span class="gt"><b>Rentas al corriente</b><span>Nadie debe por ahora</span></span></div></div>`;
+    const cats=diaCats(it);
+    h+=`<h2 class="sech">Tu día ${pend?`<button class="lnk sechl" data-a="dia">Ver todo (${pend})</button>`:''}</h2><div class="group">${cats.length?cats.map(c=>`<button class="gr" data-a="diacat" data-c="${c.k}"><span class="gi gi-azul">${I[c.i]}</span><span class="gt"><b>${c.n}</b><span>${c.p?c.p+(c.p===1?' pendiente':' pendientes')+(c.d?' · '+c.d+' listo'+(c.d===1?'':'s'):''):'Todo listo'}</span></span>${c.p?`<span class="cnt2">${c.p}</span>`:`<span class="okc">${I.check}</span>`}<span class="chev">${I.back}</span></button>`).join(''):`<div class="gr ok"><span class="gi gi-verde">${I.check}</span><span class="gt"><b>Nada pendiente hoy</b></span></div>`}</div>`;
     return h;
   },
   props(){
@@ -1735,7 +1767,7 @@ const VIEWS={
     const card=p=>{const t=inqDe(p.id);const st=t?estadoRenta(t):null;
       const k=!t?'free':!st||st.dias>15?'ok':st.dias<0?'late':st.dias<=5?'soon':'ok';
       const est=!t?'Desocupada':k==='late'?(st.parcial?'Le faltan '+money(st.saldo):'Atrasada '+(-st.dias)+' día'+(st.dias===-1?'':'s')):k==='soon'?(st.dias===0?'Paga hoy':'Paga en '+st.dias+' día'+(st.dias===1?'':'s')):'Al corriente';
-      return`<button class="pcard ptag ${k}" data-a="pdet" data-id="${p.id}"><span class="ring" aria-hidden="true"></span><div class="pn">${esc(p.nombre)}</div><div class="pt">${t?esc(t.nombre):'Sin inquilino'}</div><div class="pt">${money(t?t.renta:p.renta)} al mes${t?'':' (sugerida)'}</div><div class="pest">${est}</div>${t?`<div class="ps">${chipContrato(t)}</div>`:''}</button>`};
+      return`<button class="pcard ptag ${k}" data-a="pdet" data-id="${p.id}"><span class="ring" aria-hidden="true"></span><div class="pn">${esc(p.nombre)}</div><div class="pt">${t?esc(t.nombre):'Sin inquilino'}</div><div class="pt">${money(t?t.renta:p.renta)} al mes${t?'':' (sugerida)'}</div><div class="pest">${est}</div>${t&&canWA()&&avisoMes(t,st)?`<div class="avis">${I.check} ${avisadoTxt(avisoMes(t,st))}</div>`:''}${t?`<div class="ps">${chipContrato(t)}</div>`:''}</button>`};
     if(PFIL){const lib=ps.filter(p=>!inqDe(p.id));return`<section><div class="sh"><h2>Desocupadas (${lib.length})</h2><button class="btn sm" data-a="pfil-off">Ver todas</button></div>`+(lib.length?'<div class="plist">'+lib.map(card).join('')+'</div>':'<div class="card empty"><p class="muted">No hay propiedades desocupadas.</p></div>')+'</section>'}
     const predios=list('predios').sort((a,b)=>a.nombre.localeCompare(b.nombre,'es',{numeric:true}));
     const solos=ps.filter(p=>!p.predioId||!get('predios',p.predioId));
@@ -1744,7 +1776,7 @@ const VIEWS={
     if(solos.length)h+='<div class="plist">'+solos.map(card).join('')+'</div>';
     if(!window.OPENB){window.OPENB=new Set()}
     const urow=p=>{const t=inqDe(p.id);const st=t?estadoRenta(t):null;
-      return`<button class="urow" data-a="pdet" data-id="${p.id}"><span class="un">${esc(p.interior||p.nombre)}</span><span class="ut"><b>${t?esc(t.nombre):'Desocupado'}</b><span>${t?money(t.renta)+' al mes':'Renta sugerida '+money(p.renta)}${p.notas?' · '+esc(p.notas):''}</span></span>${t?chipRenta(st):'<span class="chip off">Libre</span>'}</button>`};
+      return`<button class="urow" data-a="pdet" data-id="${p.id}"><span class="un">${esc(p.interior||p.nombre)}</span><span class="ut"><b>${t?esc(t.nombre):'Desocupado'}</b><span>${t?money(t.renta)+' al mes':'Renta sugerida '+money(p.renta)}${p.notas?' · '+esc(p.notas):''}</span>${t&&canWA()&&avisoMes(t,st)?`<em class="avis">${I.check} ${avisadoTxt(avisoMes(t,st))}</em>`:''}</span>${t?chipRenta(st):'<span class="chip off">Libre</span>'}</button>`};
     for(const d of predios){const us=ps.filter(p=>p.predioId===d.id).sort((a,b)=>String(a.interior).localeCompare(String(b.interior),'es',{numeric:true}));const open=OPENB.has(d.id);const oc=us.filter(p=>inqDe(p.id)).length;
       h+=`<div class="bld${open?' open':''}"><button class="bhead" data-a="bld" data-id="${d.id}" aria-expanded="${open}"><span class="bn">${esc(d.nombre)}</span><span class="cnt">${us.length} depto${us.length===1?'':'s'} · ${oc} rentado${oc===1?'':'s'}</span><span class="chev">${I.back}</span></button><div class="bbody"${open?'':' hidden'}>`;
       h+=`<div class="row" style="margin-bottom:12px"><button class="btn sm" data-a="editpredio" data-id="${d.id}">${I.edit} Editar edificio</button><button class="btn sm" data-a="addunit" data-id="${d.id}">${I.plus} Agregar depto</button>${incl(d).length?`<button class="btn sm" data-a="gasto" data-id="${d.id}">${I.bolt} Recibo del edificio</button>`:''}<button class="btn sm" data-a="delpredio" data-id="${d.id}" style="color:var(--rojo)">${I.trash} Borrar edificio</button></div>`;
@@ -1787,7 +1819,7 @@ function pdet(id){
   let h=shead(esc(p.nombre),`<span class="chip off">${esc(p.tipo)}${p.interior?' · Int. '+esc(p.interior):''}</span>${chipIncl(p)}${p.direccion?`<span class="chip off">${esc(p.direccion)}</span>`:''}`)+(p.notas?`<p class="muted" style="margin:-4px 2px 10px;font-style:italic">${esc(p.notas)}</p>`:'');
   if(t){
     h+=`<div class="box"><div class="ph"><h3>${esc(t.nombre)}</h3>${chipRenta(st)}</div><div class="muted">${money(t.renta)} al mes · paga el día ${esc(t.diaPago)} · desde el ${fechaLarga(t.fechaInicio)}</div><div class="muted">${t.telefono?'WhatsApp '+esc(t.telefono):'Sin WhatsApp registrado'}</div><div class="ps" style="margin-top:8px">${chipSalida(t)}${chipContrato(t)}</div>
-      <div class="sep"></div><div class="row">${canWA()?`<button class="btn wa" data-a="wa" data-id="${t.id}" ${st&&st.etapa?`data-e="${st.etapa}"`:''}> ${I.chat} Mensaje de renta</button>`:''}<button class="btn" data-a="pago" data-id="${t.id}">${I.cash} Registrar renta</button></div>
+      <div class="sep"></div><div class="row">${canWA()?(()=>{const av=avisoMes(t,st);return av?`<div class="avisrow"><span class="avis">${I.check} ${avisadoTxt(av)} por WhatsApp</span></div><button class="btn wa sent" data-a="wa" data-id="${t.id}" ${st&&st.etapa?`data-e="${st.etapa}"`:''}>${I.chat} Reenviar mensaje</button>`:`<button class="btn wa" data-a="wa" data-id="${t.id}" ${st&&st.etapa?`data-e="${st.etapa}"`:''}> ${I.chat} Mensaje de renta</button>`})():''}<button class="btn" data-a="pago" data-id="${t.id}">${I.cash} Registrar renta</button></div>
       ${true?`<div class="sep"></div><div class="row"><button class="btn sm" data-a="edit" data-c="inquilinos" data-id="${t.id}">${I.edit} Corregir datos</button><button class="btn sm" data-a="renov" data-id="${t.id}">${I.refresh} Renovar contrato</button><button class="btn sm" data-a="baja" data-id="${t.id}">${I.userMinus} Dar de baja</button></div>`:''}</div>`;
   }else{
     h+=`<div class="box"><h3>Desocupada</h3><div class="muted">Renta sugerida ${money(p.renta)} · día de pago ${esc(p.diaPago)}</div><div class="sep"></div><button class="btn pri full" data-a="alta" data-id="${p.id}">${I.userPlus} Registrar inquilino</button></div>`;
