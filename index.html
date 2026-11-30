@@ -666,6 +666,36 @@ main{overflow-x:hidden;overscroll-behavior-y:contain;touch-action:pan-y pinch-zo
 [data-tip]:focus-visible::after{display:block}
 .mnav [data-a="mnext"][data-tip]::after{left:auto;right:0;transform:none}
 .mnav [data-a="mprev"][data-tip]::after{left:0;transform:none}
+
+/* v1.9.15 · argolla de cobro, servicios desglosados y filtros de periodo */
+.argolla{position:relative;flex:none;display:inline-flex}
+.argolla svg{position:absolute;inset:0;width:100%!important;height:100%!important;transform:rotate(-90deg);fill:none}
+.argolla circle{fill:none}
+.argolla .ag-t{stroke:rgba(255,255,255,.2)}.argolla .ag-f{stroke:var(--oro)}
+.argolla.lt .ag-t{stroke:var(--line2)}
+.argolla .ag-c{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
+.argolla .ag-c b{font-family:var(--sfr);font-size:34px;font-weight:700}.argolla .ag-c small{font-size:14px;margin-top:2px;opacity:.85}
+.argolla.lt .ag-c b{color:var(--ink);font-size:30px}.argolla.lt .ag-c small{color:var(--muted);opacity:1}
+main .in.enter .argolla .ag-f{animation:agf var(--motion-300) var(--ease-out) var(--motion-100) both}
+@keyframes agf{from{opacity:0}to{opacity:1}}
+.hero .hrow2{display:flex;align-items:center;gap:16px}
+.hero .htx{display:flex;flex-direction:column;min-width:0}
+.hero .hv{font-size:38px}
+.hero .hf{margin-top:14px}
+.rtop{display:flex;align-items:center;gap:16px;margin-top:6px}
+.rdet{margin-top:12px}
+.sbars{margin-top:12px;border-top:1px solid var(--line)}
+.sb{border-bottom:1px solid var(--line)}
+.sb>summary{list-style:none;display:grid;grid-template-columns:1fr auto;column-gap:10px;row-gap:6px;padding:12px 2px;cursor:pointer;min-height:48px}
+.sb>summary::-webkit-details-marker{display:none}
+.sbn{display:flex;align-items:center;gap:8px;font-weight:600;font-size:18px}.sbn i{width:12px;height:12px;border-radius:3px;flex:none}
+.sbv{font-weight:700;font-variant-numeric:tabular-nums;text-align:right}
+.sbt{grid-column:1/-1;height:10px;border-radius:6px;background:var(--line);overflow:hidden}.sbt b{display:block;height:100%;border-radius:6px}
+.sbc{grid-column:1/-1;font-size:15px;color:var(--muted)}
+.sb[open]>summary .sbc::after{content:" · ocultar"}.sb:not([open])>summary .sbc::after{content:" · ver recibos";color:var(--azul);font-weight:600}
+.sb .rt{margin:0 0 10px}
+.rper{margin:6px 0 10px}.rper .btn{font-size:16px;padding:6px 8px;white-space:nowrap}
+@media (prefers-reduced-motion:reduce){main .in.enter .argolla .ag-f{animation:none}}
 </style>
 <meta name="color-scheme" content="only light">
 </head>
@@ -685,7 +715,7 @@ main{overflow-x:hidden;overscroll-behavior-y:contain;touch-action:pan-y pinch-zo
 
 <script>
 'use strict';
-const VER='1.9.14', TZ='America/Mexico_City', LSK='trazacasa:v1';
+const VER='1.9.15', TZ='America/Mexico_City', LSK='trazacasa:v1';
 const DEMO=new URLSearchParams(location.search).has('demo');
 const COLS={
   predios:['nombre','direccion','predialMonto','predialFecha','predialClave','predialPagado','notas','incluidos'],
@@ -786,6 +816,8 @@ function chipContrato(t){if(!t||!t.fechaFin)return'';const d=dayDiff(today(),t.f
 function chipSalida(t){if(!t||t.estado!=='activo'||!t.fechaBaja)return'';const d=dayDiff(today(),t.fechaBaja);return d<0?`<span class="chip bad">Debió salir hace ${dd(-d)}</span>`:d===0?'<span class="chip warn">Sale hoy</span>':`<span class="chip warn">Sale el ${fechaLarga(t.fechaBaja)}</span>`}
 function chipPredial(r){if(!r||!r.predialFecha)return'';const d=dayDiff(today(),r.predialFecha);if(d<0)return'<span class="chip bad">Predial vencido</span>';if(d<=30)return`<span class="chip warn">Predial vence en ${dd(d)}</span>`;return`<span class="chip off">Predial: ${fechaLarga(r.predialFecha)}</span>`}
 function unidad(pid){const p=prop(pid)||(S.data.propiedades||{})[pid]||{};const d=predioDe(p);if(d){const s=String(p.nombre||''),i=s.lastIndexOf('·'),n=p.interior||(i>0?s.slice(i+1).trim():'');return(n?'Depto '+n+' · ':'')+d.nombre}return p.nombre||''}
+/* Argolla de cobro: aro dorado que se llena con quienes ya pagaron */
+function argolla(n,tot,sz,light){const r=sz/2-10,c=2*Math.PI*r,f=tot?Math.min(1,n/tot):0;return`<span class="argolla${light?' lt':''}" style="width:${sz}px;height:${sz}px" role="img" aria-label="Pagaron ${n} de ${tot}"><svg width="${sz}" height="${sz}" viewBox="0 0 ${sz} ${sz}" aria-hidden="true"><circle cx="${sz/2}" cy="${sz/2}" r="${r}" fill="none" class="ag-t" stroke-width="14"/><circle cx="${sz/2}" cy="${sz/2}" r="${r}" fill="none" class="ag-f" stroke-width="14" stroke-linecap="round" stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${(c*(1-f)).toFixed(1)}"/></svg><span class="ag-c"><b>${n}</b><small>de ${tot}</small></span></span>`}
 function predioDe(p){return p&&p.predioId?get('predios',p.predioId):null}
 
 /* ---------- Estado ---------- */
@@ -1675,6 +1707,7 @@ const ACT={
   'e-del'(){go('del')},
   'e-delok'(){const r=get(F.c,F.id);const c=F.c;closeSheet();commit([{c,r:Object.assign({},r,{eliminado:1})}],'Registro borrado')},
   filt(d){HF=d.f;HLIM=60;render()},
+  rper(d){RPER=Number(d.n)||6;render()},
   rhist(d){TAB='hist';HF=d.f;HP='mes';HV=d.m;HPR='todo';HLIM=60;render()},
   hmore(){HLIM+=60;render()},
   hclear(){HP='todo';HV='';HPR='todo';HOPEN=false;HLIM=60;render()},
@@ -1748,7 +1781,7 @@ function renderNav(){
   $('#nav').innerHTML=tabs.map(([k,n,i])=>`<button class="${TAB===k?'on':''}" data-a="tab" data-t="${k}" aria-current="${TAB===k?'page':'false'}">${I[i]}<span>${n}</span></button>`).join('');
 }
 /* Movimiento: entra la pestaña (200ms), cuentan los montos (300ms), se llena la barra. Nada se anima con "reducir movimiento". */
-let LAST_TAB=null,OPENC=false;
+let LAST_TAB=null,OPENC=false,RPER=6;
 const QUIETO=()=>{try{return matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){return false}};
 function entrar(el){if(!el||QUIETO())return;el.classList.add('enter');
   el.querySelectorAll('.kpi,.sbox b,.cht').forEach(n=>{const txt=n.textContent.trim(),m=/^\$([\d,]+)$/.exec(txt);if(!m)return;const fin=Number(m[1].replace(/,/g,''));if(!(fin>0))return;
@@ -1837,7 +1870,7 @@ const VIEWS={
     const M=mesCobro(),rm=rentasMes(M),it=tuDia(),pend=it.filter(x=>!x.done).length,pagaron=pagaronMes(M);
     const pct=rm.esperado?Math.min(100,Math.round(rm.cobrado/rm.esperado*100)):0;
     const mesN0=mesLargo(M).split(' ')[0];
-    const heroIn=`<span class="hk">Rentas de ${mesN0}</span><span class="hv">${money(rm.cobrado)}</span><span class="hs">de ${money(rm.esperado)}</span><span class="hbar" aria-hidden="true"><i style="width:${pct}%"></i></span><span class="hf">${pagaron>=rm.total?'Todos pagaron '+mesN0:'Pagaron '+pagaron+' de '+rm.total}${isOwner()?`<span class="hchev">${I.back}</span>`:''}</span>`;
+    const heroIn=`<span class="hrow2">${argolla(pagaron,rm.total,118,false)}<span class="htx"><span class="hk">Rentas de ${mesN0}</span><span class="hv">${money(rm.cobrado)}</span><span class="hs">de ${money(rm.esperado)}</span></span></span><span class="hf">${pagaron>=rm.total?'Todos pagaron '+mesN0:'Pagaron '+pagaron+' de '+rm.total}${isOwner()?`<span class="hchev">${I.back}</span>`:''}</span>`;
     h+=isOwner()?`<button class="hero" data-a="tab" data-t="resumen" aria-label="Ver resumen de ${mesN0}">${heroIn}</button>`:`<section class="hero">${heroIn}</section>`;
     h+=`<div class="quick"><button class="qb" data-a="gasto"><span class="qi qi-oro">${I.bolt}</span><span class="qt">Subir recibo</span><span class="qs">Luz, agua, gas</span></button><button class="qb" data-a="pago"><span class="qi qi-azul">${I.cash}</span><span class="qt">Registrar renta</span><span class="qs">Pago de un inquilino</span></button></div>`;
     h+=`<button class="morebtn" data-a="mas">${I.plus} Más acciones</button>`;
@@ -1958,14 +1991,14 @@ function rentasMes(m){
   return{esperado,cobrado,falta,total:n};
 }
 function chart(endMes){
-  const ms=[];for(let i=5;i>=0;i--)ms.push(addMonths(endMes,-i));
+  const NP=RPER||6,ms=[];for(let i=NP-1;i>=0;i--)ms.push(addMonths(endMes,-i));
   const cur=curMonth(),tots=ms.map(x=>totalMes(x)),SV=Object.keys(SERV).filter(s=>tots.some(x=>x[s]>0));
-  if(!tots.some(x=>x.total>0))return`<p class="muted">Aún no hay recibos registrados de ${mesCorto(ms[0])} a ${mesCorto(ms[5])}. Cuando los subas aparecerán aquí, o cambia de mes arriba.</p><button class="btn sm" data-a="gasto" style="margin-top:8px">${I.bolt} Subir recibo</button>`;
+  if(!tots.some(x=>x.total>0))return`<p class="muted">Aún no hay recibos registrados de ${mesCorto(ms[0])} a ${mesCorto(ms[ms.length-1])}. Cuando los subas aparecerán aquí, o cambia de mes arriba.</p><button class="btn sm" data-a="gasto" style="margin-top:8px">${I.bolt} Subir recibo</button>`;
   const prev=tots.filter((x,i)=>ms[i]!==cur&&x.total>0),prom=prev.length?prev.reduce((a,x)=>a+x.total,0)/prev.length:0;
-  const enCurso=ms[5]===cur,ult=tots[5].total;
-  const resumenTxt=(enCurso?`En ${mesLargo(ms[5]).split(' ')[0]} llevas ${money(ult)} (el mes va en curso, faltan recibos).`:`En ${mesLargo(ms[5]).split(' ')[0]} pagaste ${money(ult)}.`)+(prom?` Promedio de los meses anteriores: ${money(Math.round(prom))}.`:'');
-  const max=Math.max(1,...tots.map(x=>x.total)),W=600,H=230,bw=60,gap=(W-40-bw*6)/5;let g='';
-  ms.forEach((m,i)=>{const x=20+i*(bw+gap),run=m===cur;let y=H-34;
+  const enCurso=ms[ms.length-1]===cur,ult=tots[tots.length-1].total;
+  const resumenTxt=(enCurso?`En ${mesLargo(ms[ms.length-1]).split(' ')[0]} llevas ${money(ult)} (el mes va en curso, faltan recibos).`:`En ${mesLargo(ms[ms.length-1]).split(' ')[0]} pagaste ${money(ult)}.`)+(prom?` Promedio de los meses anteriores: ${money(Math.round(prom))}.`:'');
+  const max=Math.max(1,...tots.map(x=>x.total)),W=600,H=230,bw=NP===1?120:NP===3?100:60,gap=NP===1?0:(W-40-bw*NP)/(NP-1);let g='';
+  ms.forEach((m,i)=>{const x=NP===1?(W-bw)/2:20+i*(bw+gap),run=m===cur;let y=H-34;
     for(const s of Object.keys(SERV)){const h=tots[i][s]/max*(H-80);if(h>0){y-=h;g+=`<rect x="${x}" y="${y}" width="${bw}" height="${h}" fill="${SCOL[s]}" rx="3"${run?' fill-opacity=".45"':''}/>`}}
     if(tots[i].total)g+=`<text x="${x+bw/2}" y="${y-8}" text-anchor="middle" font-size="17" font-weight="600" fill="#12365A">${money(Math.round(tots[i].total))}</text>`;
     g+=`<text x="${x+bw/2}" y="${H-12}" text-anchor="middle" font-size="18" fill="${run?'#1A4772':'#556579'}" font-weight="${run?600:500}">${mesCorto(m)}${run?'*':''}</text>`});
@@ -1998,14 +2031,15 @@ function resumen(){
   const frow=x=>`<tr><td><b>${esc(x.t.nombre)}</b><small class="und">${esc(unidad(x.t.propiedadId))}</small></td><td class="num">${x.pag?money(x.pag):'—'}<small class="und">de ${money(x.r)}</small></td><td><span class="est e${x.k}">${x.e}</span></td></tr>`;
   const pend=fil.filter(x=>x.k<3),ok=fil.filter(x=>x.k===3);
   const thead='<thead><tr><th scope="col">Inquilino</th><th scope="col" class="num">Pagado</th><th scope="col">Estado</th></tr></thead>';
-  h+=`<section class="card rcard"><div class="kl">Rentas de ${mesLargo(m)}${alHoy(m)}</div><div class="kpi">${money(rm.cobrado)}</div><div class="muted">de ${money(rm.esperado)} esperados · pagaron ${ok.length} de ${fil.length}</div><div class="bar"><i style="width:${pct}%"></i></div>
-    ${fil.length?`${pend.length?`<h3 class="rh">Pendientes (${pend.length})</h3><table class="rt">${thead}<tbody>${pend.map(frow).join('')}</tbody></table>`:'<p class="phrase">Todos pagaron este mes.</p>'}
+  h+=`<section class="card rcard"><div class="kl">Rentas de ${mesLargo(m)}${alHoy(m)}</div><div class="rtop">${argolla(ok.length,fil.length,104,true)}<div><div class="kpi">${money(rm.cobrado)}</div><div class="muted">de ${money(rm.esperado)} esperados</div>${pend.length?`<div class="est e${pend.some(x=>x.k===0)?0:2}" style="margin-top:4px">${pend.length} pendiente${pend.length>1?'s':''}</div>`:''}</div></div>
+    <details class="more rdet"><summary class="btn sm">Ver detalle por inquilino</summary>${fil.length?`${pend.length?`<h3 class="rh">Pendientes (${pend.length})</h3><table class="rt">${thead}<tbody>${pend.map(frow).join('')}</tbody></table>`:'<p class="phrase">Todos pagaron este mes.</p>'}
     ${ok.length?`<details class="more"${pend.length?'':' open'}><summary class="btn sm">Ver los que pagaron (${ok.length})</summary><table class="rt">${thead}<tbody>${ok.map(frow).join('')}</tbody></table></details>`:''}`:`<p class="muted">No hay inquilinos con renta en ${MN}.</p>`}
-    <div class="rlinks">${pend.some(x=>x.k===0)&&m===curMonth()?`<button class="btn sm pri" data-a="pago">${I.cash} Registrar renta</button>`:''}<button class="btn sm" data-a="rhist" data-f="pagos" data-m="${m}">${I.list} Ver pagos en Historial</button></div></section>`;
+    <div class="rlinks">${pend.some(x=>x.k===0)&&m===curMonth()?`<button class="btn sm pri" data-a="pago">${I.cash} Registrar renta</button>`:''}<button class="btn sm" data-a="rhist" data-f="pagos" data-m="${m}">${I.list} Ver pagos en Historial</button></div></details></section>`;
   // Servicios: tabla por servicio, este mes contra el anterior
   const pm=addMonths(m,-1),tpp=totalMes(pm),sv=Object.keys(SERV).filter(s=>tm[s]>0||tpp[s]>0||list('propiedades').some(p=>hasServ(p,s)));
   h+=`<section class="card"><div class="kl">Servicios de ${mesLargo(m)}${alHoy(m)}</div><div class="kpi">${money(tm.total)}</div><p class="phrase">${dif==null?'Aún no hay mes anterior para comparar.':Math.abs(dif)<0.03?'Casi igual que el mes pasado.':(dif>0?`<span class="up">Subió ${Math.round(dif*100)}%</span>`:`<span class="down">Bajó ${Math.round(-dif*100)}%</span>`)+' contra '+MESES[Number(pm.slice(5))-1]+' en los mismos recibos.'}</p>
-    <table class="rt"><thead><tr><th scope="col">Servicio</th><th scope="col" class="num">${mesCorto(m)}</th><th scope="col" class="num">${mesCorto(pm)}</th></tr></thead><tbody>${sv.map(s=>{const reg=list('gastos').some(g=>g.mes===m&&g.servicio===s);return`<tr><td>${SERV[s].n}</td><td class="num">${reg?money(tm[s]):'<span class="muted">sin registrar</span>'}</td><td class="num">${tpp[s]?money(tpp[s]):'—'}</td></tr>`}).join('')}<tr class="tot"><td>Total</td><td class="num">${money(tm.total)}</td><td class="num">${money(tpp.total)}</td></tr></tbody></table>
+    <div class="sbars">${sv.map(s=>{const gs=list('gastos').filter(g=>g.mes===m&&g.servicio===s).sort((a,b)=>b.monto-a.monto),v=tm[s],w=tm.total?Math.max(2,Math.round(v/tm.total*100)):0;
+      return`<details class="sb"><summary><span class="sbn"><i style="background:${SCOL[s]}"></i>${SERV[s].n}</span><span class="sbv">${gs.length?money(v):'<span class="muted">sin registrar</span>'}</span><span class="sbt"><b style="width:${w}%;background:${SCOL[s]}"></b></span><span class="sbc">${gs.length?gs.length+' recibo'+(gs.length>1?'s':''):'Sin recibos'}${tpp[s]?' · '+mesCorto(pm)+' '+money(tpp[s]):''}</span></summary>${gs.length?`<table class="rt"><tbody>${gs.map(g=>`<tr><td><b>${esc(grpIds(g).length?grpNombres(g):unidad(g.propiedadId)||recName(g.propiedadId))}</b><small class="und">${esc(recNom(g)||'Recibo')}${notaTxt(g)&&!grpIds(g).length?' · '+esc(notaTxt(g)):''}</small></td><td class="num">${money(g.monto)}</td></tr>`).join('')}</tbody></table>`:`<p class="muted small" style="margin:8px 0 0">Aún no hay recibos de ${SERV[s].n.toLowerCase()} en ${MN}.</p>`}</details>`}).join('')}</div>
     ${proyN?`<p class="muted small" style="margin-top:10px">Para el próximo mes calcula unos ${money(proy)} de servicios, según tus últimos recibos.</p>`:''}
     <div class="rlinks"><button class="btn sm" data-a="rhist" data-f="gastos" data-m="${m}">${I.list} Ver recibos en Historial</button></div></section>`;
   // Mantenimientos
@@ -2019,7 +2053,7 @@ function resumen(){
   for(const x of big){const k=x.p.id+'|'+x.s+'|'+m;const c=coms.find(c=>c.clave===k);const up=x.pct>0;
     h+=`<div class="chg"><span class="ic ${up?'late':'done'}">${up?I.up:I.down}</span><div class="it"><b>${SERV[x.s].n} · ${esc(x.p.nombre)}</b><span><span class="${up?'up':'down'}" style="font-weight:800">${up?'Subió':'Bajó'} ${Math.round(Math.abs(x.pct)*100)}%</span> · ${money(x.cur.monto)} contra lo normal de ${money(x.base)}</span>${c?`<div class="note">${I.note} ${esc(c.texto)}</div>`:''}<div class="sep" style="height:8px"></div><button class="btn sm" data-a="coment" data-k="${esc(k)}" data-t="${esc(SERV[x.s].n+' · '+x.p.nombre+' · '+mesLargo(m))}">${I.note} ${c?'Editar comentario':'Comentar'}</button></div></div>`}
   h+=`<p class="muted small" style="margin-top:10px">${normal?normal+' recibo'+(normal>1?'s':'')+' sin cambios importantes. ':''}${learn?'Aún aprendo de '+learn+' recibo'+(learn>1?'s':'')+' (necesito 2 meses previos). ':''}"Lo normal" es la mediana de los últimos 6 recibos de ese servicio en esa propiedad; marco los que se mueven 15% o más.</p></section><div class="sep"></div>`;
-  h+=`<section class="card"><div class="kl">Últimos 6 meses</div><h3 class="chq">¿Cuánto pagas de servicios al mes?</h3>${chart(m)}<details class="more"><summary class="btn sm">Ver por propiedad</summary><div class="sep"></div>${detalleTabla(m)}</details></section>`;
+  h+=`<section class="card"><div class="kl">${RPER===1?'Este mes':'Últimos '+RPER+' meses'}</div><h3 class="chq">¿Cuánto pagas de servicios al mes?</h3><div class="seg s3 rper" role="group" aria-label="Periodo">${[[1,'Mes'],[3,'3 meses'],[6,'6 meses']].map(([n,l])=>`<button class="btn sm${RPER===n?' on':''}" data-a="rper" data-n="${n}" aria-pressed="${RPER===n}">${l}</button>`).join('')}</div>${chart(m)}<details class="more"><summary class="btn sm">Ver por propiedad</summary><div class="sep"></div>${detalleTabla(m)}</details></section>`;
   return h;
 }
 function detalleTabla(m){
