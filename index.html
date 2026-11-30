@@ -633,7 +633,7 @@ nav.tabs{background:#fff;border-top:1px solid var(--line)}
 
 <script>
 'use strict';
-const VER='1.9.7', TZ='America/Mexico_City', LSK='trazacasa:v1';
+const VER='1.9.8', TZ='America/Mexico_City', LSK='trazacasa:v1';
 const DEMO=new URLSearchParams(location.search).has('demo');
 const COLS={
   predios:['nombre','direccion','predialMonto','predialFecha','predialClave','predialPagado','notas','incluidos'],
@@ -1710,7 +1710,7 @@ function tuDia(){
   const items=[],M=curMonth(),hoy=today();
   for(const t of (canWA()?activos():[])){if(t.fechaBaja)continue;const st=estadoRenta(t);if(!st||!st.etapa)continue;const av=avisoDe(t,st);items.push({k:'aviso',t,st,done:!!av,av})}
   for(const t of activos()){if(!t.fechaFin)continue;const dias=dayDiff(hoy,t.fechaFin);if(dias<=60&&dias>=-30)items.push({k:'contrato',t,dias,done:false})}
-  for(const t of activos()){if(!t.fechaBaja)continue;const dias=dayDiff(hoy,t.fechaBaja);if(dias<=3)items.push({k:'salida',t,dias,done:false})}
+  for(const t of activos()){if(!t.fechaBaja)continue;const dias=dayDiff(hoy,t.fechaBaja);items.push({k:'salida',t,dias,done:false})}
   if(isOwner()){
     const addP=(c,r)=>{if(!r.predialFecha)return;const dias=dayDiff(hoy,r.predialFecha);if(dias<=30)items.push({k:'predial',c,r,n:r.nombre,dias,done:false})};
     list('predios').forEach(r=>addP('predios',r));list('propiedades').forEach(r=>addP('propiedades',r));
@@ -1723,8 +1723,8 @@ function tuDia(){
   items.sort((a,b)=>(a.done-b.done)||(dg(a)-dg(b)));
   return items;
 }
-const DIA_CATS=[['aviso','Avisos de renta','chat'],['recibo','Recibos del mes','bolt'],['contrato','Contratos y salidas','key'],['mant','Mantenimiento','wrench'],['predial','Predial','home']];
-const DIA_K={salida:'contrato'};
+const DIA_CATS=[['salida','Bajas','userMinus'],['aviso','Avisos de renta','chat'],['recibo','Recibos del mes','bolt'],['contrato','Contratos','key'],['mant','Mantenimiento','wrench'],['predial','Predial','home']];
+const DIA_K={};
 function diaCats(it){return DIA_CATS.map(([k,n,i])=>{const xs=it.filter(x=>(DIA_K[x.k]||x.k)===k);return{k,n,i,p:xs.filter(x=>!x.done).length,d:xs.filter(x=>x.done).length,tot:xs.length}}).filter(c=>c.tot)}
 function diaSheet(keep){
   const el=$('#sheet .sheet');const sc=keep&&el?el.scrollTop:0;
@@ -1735,7 +1735,7 @@ function diaSheet(keep){
 function itemHtml(x){const h=itemHtml0(x);const i=h.lastIndexOf('</div>');return h.slice(0,i)+`<button class="btn sm xb" data-a="desc" data-k="${esc(x.key||'')}" aria-label="Quitar este aviso">${I.x}</button>`+h.slice(i)}
 function itemHtml0(x){
   if(x.k==='salida'){const late=x.dias<0,p=prop(x.t.propiedadId)||{},n=invDe(x.t.propiedadId,'en').length;const when=late?'Debió salir hace '+dd(-x.dias):x.dias===0?'Sale hoy':x.dias===1?'Sale mañana':'Sale en '+dd(x.dias)+' ('+fechaLarga(x.t.fechaBaja)+')';
-    return`<div class="item"><div class="ic ${late||x.dias===0?'late':'wait'}">${I.userMinus}</div><div class="it"><b>Sale ${esc(firstName(x.t.nombre))}: revisa el inventario</b><span>${esc(p.nombre||'')} · ${when}${n?' · '+n+' artículo'+(n>1?'s':''):''}</span></div><button class="btn sm" data-a="baja" data-id="${x.t.id}">Dar de baja</button></div>`}
+    return`<div class="item"><div class="ic ${late||x.dias===0?'late':'wait'}">${I.userMinus}</div><div class="it"><b>Baja de ${esc(firstName(x.t.nombre))}</b><span>${esc(p.nombre||'')} · ${when}</span><span>${n?'Revisa el inventario ('+n+' artículo'+(n>1?'s':'')+') al darle la baja':'Al salir, dale la baja aquí'}</span></div><button class="btn sm" data-a="baja" data-id="${x.t.id}">Dar de baja</button></div>`}
   if(x.k==='predial'){const late=x.dias<0;const when=late?'Venció hace '+dd(-x.dias):x.dias===0?'Vence hoy':'Vence en '+dd(x.dias)+' ('+fechaLarga(x.r.predialFecha)+')';
     return`<div class="item"><div class="ic ${late?'late':'wait'}">${I.home}</div><div class="it"><b>Predial de ${esc(x.n)}</b><span>${x.r.predialMonto?money(x.r.predialMonto)+' · ':''}${when}</span></div><button class="btn sm" data-a="pred-pag" data-c="${x.c}" data-id="${x.r.id}">Ya pagué</button></div>`}
   if(x.k==='contrato'){const late=x.dias<0;const p=prop(x.t.propiedadId)||{};const when=late?'Venció hace '+dd(-x.dias):x.dias===0?'Vence hoy':'Vence en '+dd(x.dias)+' ('+fechaLarga(x.t.fechaFin)+')';
@@ -1779,7 +1779,7 @@ const VIEWS={
     h+=isOwner()?`<button class="hero" data-a="tab" data-t="resumen" aria-label="Ver resumen de ${mesN0}">${heroIn}</button>`:`<section class="hero">${heroIn}</section>`;
     h+=`<div class="quick"><button class="qb" data-a="gasto"><span class="qi qi-oro">${I.bolt}</span><span class="qt">Subir recibo</span><span class="qs">Luz, agua, gas</span></button><button class="qb" data-a="pago"><span class="qi qi-azul">${I.cash}</span><span class="qt">Registrar renta</span><span class="qs">Pago de un inquilino</span></button></div>`;
     h+=`<button class="morebtn" data-a="mas">${I.plus} Más acciones</button>`;
-    const ts=activos().map(t=>({t,st:estadoRenta(t)})).filter(x=>x.st&&x.st.dias<=5).sort((a,b)=>a.st.dias-b.st.dias);
+    const ts=activos().filter(t=>!t.fechaBaja).map(t=>({t,st:estadoRenta(t)})).filter(x=>x.st&&x.st.dias<=5).sort((a,b)=>a.st.dias-b.st.dias);
     const cob=x=>{const late=x.st.dias<0,m=money(x.st.parcial?x.st.saldo:x.t.renta),av=canWA()?avisoMes(x.t,x.st):null;
       return`<div class="gr cob"><button class="grmain" data-a="pdet" data-id="${x.t.propiedadId}" aria-label="Ver ficha de ${esc(x.t.nombre)}"><span class="ring ${late?'late':'soon'}" aria-hidden="true"></span><span class="gt"><b>${esc(firstName(x.t.nombre))}</b>${x.t.fechaBaja?`<span class="sale">${chipSalida(x.t).replace(/<[^>]+>/g,'')}</span>`:''}<span class="tm">${m}</span><span class="${late?'tlate':''}">${late?(-x.st.dias)+' día'+(x.st.dias===-1?'':'s')+' tarde':x.st.dias===0?'Paga hoy':'Paga en '+x.st.dias+' día'+(x.st.dias===1?'':'s')}</span>${av?`<em class="avis">${I.check} ${avisadoTxt(av)}</em>`:''}</span></button><button class="btn sm pri grbtn" data-a="pago" data-id="${x.t.id}" aria-label="Registrar renta de ${esc(firstName(x.t.nombre))}">Registrar renta</button></div>`};
     if(ts.length)h+=`<h2 class="sech">Por cobrar <span class="sechn">${ts.length}</span></h2><div class="group">${ts.slice(0,5).map(cob).join('')}${ts.length>5?`<button class="gr" data-a="pago"><span class="gi gi-azul">${I.cash}</span><span class="gt"><b>Ver los ${ts.length-5} restantes</b></span><span class="chev">${I.back}</span></button>`:''}</div>`;
