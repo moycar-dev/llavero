@@ -614,6 +614,16 @@ nav.tabs{background:#fff;border-top:1px solid var(--line)}
 .optx{display:flex;align-items:stretch;gap:8px}.optx .opt{flex:1;min-width:0}
 .gmas{flex:none;align-self:center;min-height:48px!important;padding:6px 12px!important;font-size:16px!important;border-radius:12px!important;background:#fff!important;color:var(--azul)!important;border:1.5px solid var(--azul)!important}
 @media (max-width:400px){.optx{flex-direction:column;gap:6px}.gmas{align-self:flex-end}}
+
+.item>.ibtns{grid-column:2;grid-row:2;display:flex;flex-wrap:wrap;gap:8px}
+.item .ibtns .btn{min-height:46px;padding:6px 14px;font-size:17px;background:#fff;border:1.5px solid var(--line2);color:var(--azul)}
+.item .ibtns .btn svg{width:18px;height:18px;display:inline-block}
+
+/* v1.9.10 · barra inferior pegada al borde (iPhone): fondo propio hasta abajo, sin hueco bajo las etiquetas */
+nav.tabs{background:var(--soft);border-top:1px solid var(--line2);padding-bottom:max(4px,calc(env(safe-area-inset-bottom) - 14px));bottom:0}
+nav.tabs button{min-height:54px;justify-content:flex-start;padding-top:7px}
+main{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+html{background:var(--soft)}
 </style>
 <meta name="color-scheme" content="only light">
 </head>
@@ -633,7 +643,7 @@ nav.tabs{background:#fff;border-top:1px solid var(--line)}
 
 <script>
 'use strict';
-const VER='1.9.8', TZ='America/Mexico_City', LSK='trazacasa:v1';
+const VER='1.9.10', TZ='America/Mexico_City', LSK='trazacasa:v1';
 const DEMO=new URLSearchParams(location.search).has('demo');
 const COLS={
   predios:['nombre','direccion','predialMonto','predialFecha','predialClave','predialPagado','notas','incluidos'],
@@ -1416,6 +1426,12 @@ const ACT={
   'g-serv'(d){F.s=d.s;go(F.pid?'monto':'prop')},
   'g-prop'(d){if(F.multi){F.sel=F.sel||[];const i=F.sel.indexOf(d.id);if(i>=0)F.sel.splice(i,1);else F.sel.push(d.id);FLOWS.gasto.prop();return}F.pid=d.id;go('monto')},
   'g-pick'(d){F.nuevo=false;F.exId=d.id;FLOWS.gasto.monto()},
+  bfecha(d){const t=get('inquilinos',d.id);if(!t)return;const from=F?{flow:F.flow,cat:F.cat,pid:t.propiedadId}:null;F={flow:'bfecha',hist:[],tid:t.id,from};const p=prop(t.propiedadId)||{};
+    sheet(shead('Cambiar fecha de salida',`<span class="chip info">${esc(t.nombre)}</span><span class="chip off">${esc(p.nombre||'')}</span>`)+`<p class="muted">Hoy está programada para el <b>${fechaCompleta(t.fechaBaja)}</b>. Solo cambia la fecha; la baja se da ese día con «Dar de baja».</p><label class="f" for="fbsal">Nueva fecha de salida</label><input class="inp" type="date" id="fbsal" value="${esc(t.fechaBaja)}" min="${today()}" data-focus><div class="err" id="ferr" hidden></div><div class="sep"></div><button class="btn pri big full" data-a="bf-save">${I.check} Guardar nueva fecha</button>`)},
+  'bf-save'(){const t=get('inquilinos',F.tid);if(!t)return closeSheet();const f=val('fbsal');
+    if(!f)return showErr('Elige la nueva fecha de salida.');if(f<today())return showErr('Elige hoy o una fecha posterior. Si ya salió, usa «Dar de baja».');if(t.fechaInicio&&f<=t.fechaInicio)return showErr('La salida debe ser después del inicio del contrato ('+fechaCompleta(t.fechaInicio)+').');
+    const from=F.from;if(f===t.fechaBaja){volverDeWA(from);return}
+    commit([{c:'inquilinos',r:Object.assign({},t,{fechaBaja:f})}],'Salida de '+firstName(t.nombre)+': '+fechaLarga(f));volverDeWA(from)},
   'g-mas'(d){F.pid=d.id;F.nuevo=true;F.exId=null;go('monto');setTimeout(()=>{const e=document.getElementById('fmonto');if(e)e.focus()},280)},
   'g-nuevo'(){F.nuevo=true;F.exId=null;FLOWS.gasto.monto();const e=document.getElementById('fnombre');if(e)e.focus()},
   'g-edit'(d){const g=get('gastos',d.id);if(!g)return;if(grpIds(g).length){toast('Este recibo es de varios edificios. Corrígelo desde el Historial.',null,true);return}F.s=g.servicio;F.pid=g.propiedadId;F.exId=g.id;F.nuevo=false;F.mes=g.mes;go('monto')},
@@ -1735,7 +1751,7 @@ function diaSheet(keep){
 function itemHtml(x){const h=itemHtml0(x);const i=h.lastIndexOf('</div>');return h.slice(0,i)+`<button class="btn sm xb" data-a="desc" data-k="${esc(x.key||'')}" aria-label="Quitar este aviso">${I.x}</button>`+h.slice(i)}
 function itemHtml0(x){
   if(x.k==='salida'){const late=x.dias<0,p=prop(x.t.propiedadId)||{},n=invDe(x.t.propiedadId,'en').length;const when=late?'Debió salir hace '+dd(-x.dias):x.dias===0?'Sale hoy':x.dias===1?'Sale mañana':'Sale en '+dd(x.dias)+' ('+fechaLarga(x.t.fechaBaja)+')';
-    return`<div class="item"><div class="ic ${late||x.dias===0?'late':'wait'}">${I.userMinus}</div><div class="it"><b>Baja de ${esc(firstName(x.t.nombre))}</b><span>${esc(p.nombre||'')} · ${when}</span><span>${n?'Revisa el inventario ('+n+' artículo'+(n>1?'s':'')+') al darle la baja':'Al salir, dale la baja aquí'}</span></div><button class="btn sm" data-a="baja" data-id="${x.t.id}">Dar de baja</button></div>`}
+    return`<div class="item"><div class="ic ${late||x.dias===0?'late':'wait'}">${I.userMinus}</div><div class="it"><b>Baja de ${esc(firstName(x.t.nombre))}</b><span>${esc(p.nombre||'')} · ${when}</span><span>${n?'Revisa el inventario ('+n+' artículo'+(n>1?'s':'')+') al darle la baja':'Al salir, dale la baja aquí'}</span></div><div class="ibtns"><button class="btn sm" data-a="baja" data-id="${x.t.id}">Dar de baja</button><button class="btn sm" data-a="bfecha" data-id="${x.t.id}">${I.edit} Cambiar fecha</button></div></div>`}
   if(x.k==='predial'){const late=x.dias<0;const when=late?'Venció hace '+dd(-x.dias):x.dias===0?'Vence hoy':'Vence en '+dd(x.dias)+' ('+fechaLarga(x.r.predialFecha)+')';
     return`<div class="item"><div class="ic ${late?'late':'wait'}">${I.home}</div><div class="it"><b>Predial de ${esc(x.n)}</b><span>${x.r.predialMonto?money(x.r.predialMonto)+' · ':''}${when}</span></div><button class="btn sm" data-a="pred-pag" data-c="${x.c}" data-id="${x.r.id}">Ya pagué</button></div>`}
   if(x.k==='contrato'){const late=x.dias<0;const p=prop(x.t.propiedadId)||{};const when=late?'Venció hace '+dd(-x.dias):x.dias===0?'Vence hoy':'Vence en '+dd(x.dias)+' ('+fechaLarga(x.t.fechaFin)+')';
@@ -1846,7 +1862,7 @@ function pdet(id){
   if(t){
     h+=`<div class="box"><div class="ph"><h3>${esc(t.nombre)}</h3>${chipRenta(st)}</div><div class="muted">${money(t.renta)} al mes · paga el día ${esc(t.diaPago)} · desde el ${fechaLarga(t.fechaInicio)}</div><div class="muted">${t.telefono?'WhatsApp '+esc(t.telefono):'Sin WhatsApp registrado'}</div><div class="ps" style="margin-top:8px">${chipSalida(t)}${chipContrato(t)}</div>
       <div class="sep"></div><div class="row">${canWA()?(()=>{const av=avisoMes(t,st);return av?`<div class="avisrow"><span class="avis">${I.check} ${avisadoTxt(av)} por WhatsApp</span></div><button class="btn wa sent" data-a="wa" data-id="${t.id}" ${st&&st.etapa?`data-e="${st.etapa}"`:''}>${I.chat} Reenviar mensaje</button>`:`<button class="btn wa" data-a="wa" data-id="${t.id}" ${st&&st.etapa?`data-e="${st.etapa}"`:''}> ${I.chat} Mensaje de renta</button>`})():''}<button class="btn" data-a="pago" data-id="${t.id}">${I.cash} Registrar renta</button></div>
-      ${true?`<div class="sep"></div><div class="row"><button class="btn sm" data-a="edit" data-c="inquilinos" data-id="${t.id}">${I.edit} Corregir datos</button><button class="btn sm" data-a="renov" data-id="${t.id}">${I.refresh} Renovar contrato</button><button class="btn sm" data-a="baja" data-id="${t.id}">${I.userMinus} Dar de baja</button></div>`:''}</div>`;
+      ${true?`<div class="sep"></div><div class="row"><button class="btn sm" data-a="edit" data-c="inquilinos" data-id="${t.id}">${I.edit} Corregir datos</button><button class="btn sm" data-a="renov" data-id="${t.id}">${I.refresh} Renovar contrato</button><button class="btn sm" data-a="baja" data-id="${t.id}">${I.userMinus} Dar de baja</button>${t.fechaBaja?`<button class="btn sm" data-a="bfecha" data-id="${t.id}">${I.edit} Cambiar fecha de salida</button>`:''}</div>`:''}</div>`;
   }else{
     h+=`<div class="box"><h3>Desocupada</h3><div class="muted">Renta sugerida ${money(p.renta)} · día de pago ${esc(p.diaPago)}</div><div class="sep"></div><button class="btn pri full" data-a="alta" data-id="${p.id}">${I.userPlus} Registrar inquilino</button></div>`;
   }
