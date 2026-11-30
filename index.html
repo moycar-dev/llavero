@@ -608,6 +608,8 @@ nav.tabs{background:#fff;border-top:1px solid var(--line)}
 
 .waq{font-size:20px;line-height:1.45;margin:4px 2px 6px;color:var(--ink)}
 .btn.wa.big svg{display:inline-block!important}
+
+.sale{display:block;font-size:15px;font-weight:600;color:var(--oro-t);margin-top:4px}
 </style>
 <meta name="color-scheme" content="only light">
 </head>
@@ -627,7 +629,7 @@ nav.tabs{background:#fff;border-top:1px solid var(--line)}
 
 <script>
 'use strict';
-const VER='1.9.5', TZ='America/Mexico_City', LSK='trazacasa:v1';
+const VER='1.9.6', TZ='America/Mexico_City', LSK='trazacasa:v1';
 const DEMO=new URLSearchParams(location.search).has('demo');
 const COLS={
   predios:['nombre','direccion','predialMonto','predialFecha','predialClave','predialPagado','notas','incluidos'],
@@ -810,7 +812,7 @@ function estadoRenta(t){
   const pag=new Set(list('pagos').filter(p=>p.inquilinoId===t.id).map(p=>p.mes));
   let m=addMonths(M,-2);if(m<ini.slice(0,7))m=ini.slice(0,7);
   for(let i=0;i<8;i++,m=addMonths(m,1)){
-    const due=dueDate(m,dia);if(due<ini)continue;if(hasta&&m<=hasta)continue;const parcial=pag.has(m);const saldo=parcial?saldoMes(t,m):(+t.renta||0);if(parcial&&saldo<=0)continue;
+    const due=dueDate(m,dia);if(due<ini)continue;if(hasta&&m<=hasta)continue;if(t.estado==='activo'&&t.fechaBaja&&due>t.fechaBaja)return null;const parcial=pag.has(m);const saldo=parcial?saldoMes(t,m):(+t.renta||0);if(parcial&&saldo<=0)continue;
     const dias=dayDiff(hoy,due);
     const rem=diaHabilAntes(due);
     const etapa=(hoy>=rem&&dias>=0)?'prev':null;
@@ -1699,7 +1701,7 @@ function itemKey(x,M){switch(x.k){case'salida':return's|'+x.t.id+'|'+x.t.fechaBa
 function cobranza(){let n=0,monto=0;for(const t of activos()){const st=estadoRenta(t);if(st&&st.dias<=0){n++;monto+=st.parcial?st.saldo:(+t.renta||0)}}return{n,monto}}
 function tuDia(){
   const items=[],M=curMonth(),hoy=today();
-  for(const t of (canWA()?activos():[])){const st=estadoRenta(t);if(!st||!st.etapa)continue;const av=avisoDe(t,st);items.push({k:'aviso',t,st,done:!!av,av})}
+  for(const t of (canWA()?activos():[])){if(t.fechaBaja)continue;const st=estadoRenta(t);if(!st||!st.etapa)continue;const av=avisoDe(t,st);items.push({k:'aviso',t,st,done:!!av,av})}
   for(const t of activos()){if(!t.fechaFin)continue;const dias=dayDiff(hoy,t.fechaFin);if(dias<=60&&dias>=-30)items.push({k:'contrato',t,dias,done:false})}
   for(const t of activos()){if(!t.fechaBaja)continue;const dias=dayDiff(hoy,t.fechaBaja);if(dias<=3)items.push({k:'salida',t,dias,done:false})}
   if(isOwner()){
@@ -1763,16 +1765,16 @@ const VIEWS={
       h+=`<section class="card empty"><div class="ic">${I.key}</div><h2>Empecemos con tus propiedades</h2><p class="muted">Agrega cada casa o departamento que rentas. Después registras a tus inquilinos y sus recibos.</p><button class="btn pri big full" data-a="newprop">${I.plus} Agregar propiedad</button></section>`;
       return h;
     }
-    const M=curMonth(),rm=rentasMes(M),it=tuDia(),pend=it.filter(x=>!x.done).length;
+    const M=mesCobro(),rm=rentasMes(M),it=tuDia(),pend=it.filter(x=>!x.done).length,pagaron=pagaronMes(M);
     const pct=rm.esperado?Math.min(100,Math.round(rm.cobrado/rm.esperado*100)):0;
     const mesN0=mesLargo(M).split(' ')[0];
-    const heroIn=`<span class="hk">Cobrado en ${mesN0}</span><span class="hv">${money(rm.cobrado)}</span><span class="hs">de ${money(rm.esperado)}</span><span class="hbar" aria-hidden="true"><i style="width:${pct}%"></i></span><span class="hf">${rm.falta.length?'Faltan '+rm.falta.length+' de '+rm.total+' inquilinos':'Todos pagaron este mes'}${isOwner()?`<span class="hchev">${I.back}</span>`:''}</span>`;
+    const heroIn=`<span class="hk">Rentas de ${mesN0}</span><span class="hv">${money(rm.cobrado)}</span><span class="hs">de ${money(rm.esperado)}</span><span class="hbar" aria-hidden="true"><i style="width:${pct}%"></i></span><span class="hf">${pagaron>=rm.total?'Todos pagaron '+mesN0:'Pagaron '+pagaron+' de '+rm.total}${isOwner()?`<span class="hchev">${I.back}</span>`:''}</span>`;
     h+=isOwner()?`<button class="hero" data-a="tab" data-t="resumen" aria-label="Ver resumen de ${mesN0}">${heroIn}</button>`:`<section class="hero">${heroIn}</section>`;
     h+=`<div class="quick"><button class="qb" data-a="gasto"><span class="qi qi-oro">${I.bolt}</span><span class="qt">Subir recibo</span><span class="qs">Luz, agua, gas</span></button><button class="qb" data-a="pago"><span class="qi qi-azul">${I.cash}</span><span class="qt">Registrar renta</span><span class="qs">Pago de un inquilino</span></button></div>`;
     h+=`<button class="morebtn" data-a="mas">${I.plus} Más acciones</button>`;
     const ts=activos().map(t=>({t,st:estadoRenta(t)})).filter(x=>x.st&&x.st.dias<=5).sort((a,b)=>a.st.dias-b.st.dias);
     const cob=x=>{const late=x.st.dias<0,m=money(x.st.parcial?x.st.saldo:x.t.renta),av=canWA()?avisoMes(x.t,x.st):null;
-      return`<div class="gr cob"><button class="grmain" data-a="pdet" data-id="${x.t.propiedadId}" aria-label="Ver ficha de ${esc(x.t.nombre)}"><span class="ring ${late?'late':'soon'}" aria-hidden="true"></span><span class="gt"><b>${esc(firstName(x.t.nombre))}</b><span class="tm">${m}</span><span class="${late?'tlate':''}">${late?(-x.st.dias)+' día'+(x.st.dias===-1?'':'s')+' tarde':x.st.dias===0?'Paga hoy':'Paga en '+x.st.dias+' día'+(x.st.dias===1?'':'s')}</span>${av?`<em class="avis">${I.check} ${avisadoTxt(av)}</em>`:''}</span></button><button class="btn sm pri grbtn" data-a="pago" data-id="${x.t.id}" aria-label="Registrar renta de ${esc(firstName(x.t.nombre))}">Registrar renta</button></div>`};
+      return`<div class="gr cob"><button class="grmain" data-a="pdet" data-id="${x.t.propiedadId}" aria-label="Ver ficha de ${esc(x.t.nombre)}"><span class="ring ${late?'late':'soon'}" aria-hidden="true"></span><span class="gt"><b>${esc(firstName(x.t.nombre))}</b>${x.t.fechaBaja?`<span class="sale">${chipSalida(x.t).replace(/<[^>]+>/g,'')}</span>`:''}<span class="tm">${m}</span><span class="${late?'tlate':''}">${late?(-x.st.dias)+' día'+(x.st.dias===-1?'':'s')+' tarde':x.st.dias===0?'Paga hoy':'Paga en '+x.st.dias+' día'+(x.st.dias===1?'':'s')}</span>${av?`<em class="avis">${I.check} ${avisadoTxt(av)}</em>`:''}</span></button><button class="btn sm pri grbtn" data-a="pago" data-id="${x.t.id}" aria-label="Registrar renta de ${esc(firstName(x.t.nombre))}">Registrar renta</button></div>`};
     if(ts.length)h+=`<h2 class="sech">Por cobrar <span class="sechn">${ts.length}</span></h2><div class="group">${ts.slice(0,5).map(cob).join('')}${ts.length>5?`<button class="gr" data-a="pago"><span class="gi gi-azul">${I.cash}</span><span class="gt"><b>Ver los ${ts.length-5} restantes</b></span><span class="chev">${I.back}</span></button>`:''}</div>`;
     else h+=`<h2 class="sech">Por cobrar</h2><div class="group"><div class="gr ok"><span class="gi gi-verde">${I.check}</span><span class="gt"><b>Rentas al corriente</b><span>Nadie debe por ahora</span></span></div></div>`;
     const cats=diaCats(it);
@@ -1784,7 +1786,7 @@ const VIEWS={
     const card=p=>{const t=inqDe(p.id);const st=t?estadoRenta(t):null;
       const k=!t?'free':!st||st.dias>15?'ok':st.dias<0?'late':st.dias<=5?'soon':'ok';
       const est=!t?'Desocupada':k==='late'?(st.parcial?'Le faltan '+money(st.saldo):'Atrasada '+(-st.dias)+' día'+(st.dias===-1?'':'s')):k==='soon'?(st.dias===0?'Paga hoy':'Paga en '+st.dias+' día'+(st.dias===1?'':'s')):'Al corriente';
-      return`<button class="pcard ptag ${k}" data-a="pdet" data-id="${p.id}"><span class="ring" aria-hidden="true"></span><div class="pn">${esc(p.nombre)}</div><div class="pt">${t?esc(t.nombre):'Sin inquilino'}</div><div class="pt">${money(t?t.renta:p.renta)} al mes${t?'':' (sugerida)'}</div><div class="pest">${est}</div>${t&&canWA()&&avisoMes(t,st)?`<div class="avis">${I.check} ${avisadoTxt(avisoMes(t,st))}</div>`:''}${t?`<div class="ps">${chipContrato(t)}</div>`:''}</button>`};
+      return`<button class="pcard ptag ${k}" data-a="pdet" data-id="${p.id}"><span class="ring" aria-hidden="true"></span><div class="pn">${esc(p.nombre)}</div><div class="pt">${t?esc(t.nombre):'Sin inquilino'}</div><div class="pt">${money(t?t.renta:p.renta)} al mes${t?'':' (sugerida)'}</div><div class="pest">${est}</div>${t&&t.fechaBaja?`<div class="sale">${chipSalida(t).replace(/<[^>]+>/g,'')}</div>`:''}${t&&canWA()&&avisoMes(t,st)?`<div class="avis">${I.check} ${avisadoTxt(avisoMes(t,st))}</div>`:''}${t?`<div class="ps">${chipContrato(t)}</div>`:''}</button>`};
     if(PFIL){const lib=ps.filter(p=>!inqDe(p.id));return`<section><div class="sh"><h2>Desocupadas (${lib.length})</h2><button class="btn sm" data-a="pfil-off">Ver todas</button></div>`+(lib.length?'<div class="plist">'+lib.map(card).join('')+'</div>':'<div class="card empty"><p class="muted">No hay propiedades desocupadas.</p></div>')+'</section>'}
     const predios=list('predios').sort((a,b)=>a.nombre.localeCompare(b.nombre,'es',{numeric:true}));
     const solos=ps.filter(p=>!p.predioId||!get('predios',p.predioId));
@@ -1793,7 +1795,7 @@ const VIEWS={
     if(solos.length)h+='<div class="plist">'+solos.map(card).join('')+'</div>';
     if(!window.OPENB){window.OPENB=new Set()}
     const urow=p=>{const t=inqDe(p.id);const st=t?estadoRenta(t):null;
-      return`<button class="urow" data-a="pdet" data-id="${p.id}"><span class="un">${esc(p.interior||p.nombre)}</span><span class="ut"><b>${t?esc(t.nombre):'Desocupado'}</b><span>${t?money(t.renta)+' al mes':'Renta sugerida '+money(p.renta)}${p.notas?' · '+esc(p.notas):''}</span>${t&&canWA()&&avisoMes(t,st)?`<em class="avis">${I.check} ${avisadoTxt(avisoMes(t,st))}</em>`:''}</span>${t?chipRenta(st):'<span class="chip off">Libre</span>'}</button>`};
+      return`<button class="urow" data-a="pdet" data-id="${p.id}"><span class="un">${esc(p.interior||p.nombre)}</span><span class="ut"><b>${t?esc(t.nombre):'Desocupado'}</b><span>${t?money(t.renta)+' al mes':'Renta sugerida '+money(p.renta)}${p.notas?' · '+esc(p.notas):''}</span>${t&&canWA()&&avisoMes(t,st)?`<em class="avis">${I.check} ${avisadoTxt(avisoMes(t,st))}</em>`:''}</span>${t?(t.fechaBaja?chipSalida(t):chipRenta(st)):'<span class="chip off">Libre</span>'}</button>`};
     for(const d of predios){const us=ps.filter(p=>p.predioId===d.id).sort((a,b)=>String(a.interior).localeCompare(String(b.interior),'es',{numeric:true}));const open=OPENB.has(d.id);const oc=us.filter(p=>inqDe(p.id)).length;
       h+=`<div class="bld${open?' open':''}"><button class="bhead" data-a="bld" data-id="${d.id}" aria-expanded="${open}"><span class="bn">${esc(d.nombre)}</span><span class="cnt">${us.length} depto${us.length===1?'':'s'} · ${oc} rentado${oc===1?'':'s'}</span><span class="chev">${I.back}</span></button><div class="bbody"${open?'':' hidden'}>`;
       h+=`<div class="row" style="margin-bottom:12px"><button class="btn sm" data-a="editpredio" data-id="${d.id}">${I.edit} Editar edificio</button><button class="btn sm" data-a="addunit" data-id="${d.id}">${I.plus} Agregar depto</button>${incl(d).length?`<button class="btn sm" data-a="gasto" data-id="${d.id}">${I.bolt} Recibo del edificio</button>`:''}<button class="btn sm" data-a="delpredio" data-id="${d.id}" style="color:var(--rojo)">${I.trash} Borrar edificio</button></div>`;
@@ -1874,10 +1876,14 @@ function cambios(mes){
   return out;
 }
 function totalMes(m,solo){const r={luz:0,agua:0,gas:0,internet:0};for(const g of list('gastos'))if(g.mes===m&&(!solo||solo.has(g.propiedadId+'|'+g.servicio)))r[g.servicio]+=+g.monto;r.total=r.luz+r.agua+r.gas+r.internet;return r}
+/* Mes de cobro: desde el día 25 ya corre la renta del mes siguiente (la mayoría paga el 1, 5 o 15) */
+const DIA_CAMBIO=25;
+function mesCobro(){return Number(today().slice(8))>=DIA_CAMBIO?addMonths(curMonth(),1):curMonth()}
+function pagaronMes(m){let n=0;for(const t of list('inquilinos')){if(!prop(t.propiedadId))continue;const due=dueDate(m,Number(t.diaPago)||1);if(t.fechaInicio>due)continue;if(t.estado!=='activo'&&t.fechaBaja&&t.fechaBaja<due)continue;if(t.estado==='activo'&&t.fechaBaja&&t.fechaBaja<due)continue;const h=corrHasta(t);if(h&&m<=h){n++;continue}const ps=list('pagos').filter(x=>x.inquilinoId===t.id&&x.mes===m);if(ps.length&&!(ps.every(esAbono)&&ps.reduce((a,x)=>a+ +x.monto,0)<(+t.renta||0)))n++}return n}
 function rentasMes(m){
   let esperado=0,cobrado=0,n=0;const falta=[];
   for(const t of list('inquilinos')){if(!prop(t.propiedadId))continue;const due=dueDate(m,Number(t.diaPago)||1);
-    if(t.fechaInicio>due)continue;if(t.estado!=='activo'&&t.fechaBaja&&t.fechaBaja<due)continue;
+    if(t.fechaInicio>due)continue;if(t.fechaBaja&&t.fechaBaja<due)continue;
     n++;esperado+=+t.renta;const ps=list('pagos').filter(x=>x.inquilinoId===t.id&&x.mes===m);const s=ps.reduce((a,x)=>a+ +x.monto,0);cobrado+=s;if((!ps.length||(ps.every(esAbono)&&s<(+t.renta||0)))&&due<=today()&&!(corrHasta(t)&&m<=corrHasta(t)))falta.push(t)}
   return{esperado,cobrado,falta,total:n};
 }
