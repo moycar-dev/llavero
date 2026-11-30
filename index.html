@@ -629,6 +629,16 @@ html{background:var(--soft)}
 .gr.cobtog .chev{transform:scaleX(-1);transition:transform var(--motion-150) var(--ease-out)}
 .gr.cobtog .chev.open{transform:rotate(-90deg)}
 @media (prefers-reduced-motion:reduce){.gr.cobtog .chev{transition:none}}
+
+/* v1.9.12 · Inicio con jerarquía de color: azul fuerte solo para lo principal, oro para dinero */
+.gi.gi-tazul{background:var(--azul-l);color:var(--azul)}
+.gi.gi-toro{background:var(--oro-l);color:var(--oro-t);box-shadow:inset 0 0 0 1px var(--oro-b)}
+.cnt2.c-azul{background:var(--azul-l);color:var(--azul)}
+.cnt2.c-oro{background:var(--oro-l);color:var(--oro-t);box-shadow:inset 0 0 0 1px var(--oro-b)}
+.cnt2.c-rojo{background:var(--rojo);color:#fff}
+.morebtn{background:#fff;box-shadow:inset 0 0 0 1.5px var(--line2)}
+.qb{background:#fff;box-shadow:inset 0 0 0 1px var(--line)}
+.sechl{color:var(--azul)}
 </style>
 <meta name="color-scheme" content="only light">
 </head>
@@ -648,7 +658,7 @@ html{background:var(--soft)}
 
 <script>
 'use strict';
-const VER='1.9.11', TZ='America/Mexico_City', LSK='trazacasa:v1';
+const VER='1.9.12', TZ='America/Mexico_City', LSK='trazacasa:v1';
 const DEMO=new URLSearchParams(location.search).has('demo');
 const COLS={
   predios:['nombre','direccion','predialMonto','predialFecha','predialClave','predialPagado','notas','incluidos'],
@@ -1747,6 +1757,7 @@ function tuDia(){
 }
 const DIA_CATS=[['salida','Bajas','userMinus'],['aviso','Avisos de renta','chat'],['recibo','Recibos del mes','bolt'],['contrato','Contratos','key'],['mant','Mantenimiento','wrench'],['predial','Predial','home']];
 const DIA_K={};
+const DIA_TONO={recibo:'gi-toro',predial:'gi-toro',aviso:'gi-tazul',salida:'gi-tazul',contrato:'gi-tazul',mant:'gi-tazul'};
 function diaCats(it){return DIA_CATS.map(([k,n,i])=>{const xs=it.filter(x=>(DIA_K[x.k]||x.k)===k);return{k,n,i,p:xs.filter(x=>!x.done).length,d:xs.filter(x=>x.done).length,tot:xs.length}}).filter(c=>c.tot)}
 function diaSheet(keep){
   const el=$('#sheet .sheet');const sc=keep&&el?el.scrollTop:0;
@@ -1805,10 +1816,10 @@ const VIEWS={
     const cob=x=>{const late=x.st.dias<0,m=money(x.st.parcial?x.st.saldo:x.t.renta),av=canWA()?avisoMes(x.t,x.st):null;
       return`<div class="gr cob"><button class="grmain" data-a="pdet" data-id="${x.t.propiedadId}" aria-label="Ver ficha de ${esc(x.t.nombre)}"><span class="ring ${late?'late':'soon'}" aria-hidden="true"></span><span class="gt"><b>${esc(firstName(x.t.nombre))}</b>${x.t.fechaBaja?`<span class="sale">${chipSalida(x.t).replace(/<[^>]+>/g,'')}</span>`:''}<span class="tm">${m}</span><span class="${late?'tlate':''}">${late?(-x.st.dias)+' día'+(x.st.dias===-1?'':'s')+' tarde':x.st.dias===0?'Paga hoy':'Paga en '+x.st.dias+' día'+(x.st.dias===1?'':'s')}</span>${av?`<em class="avis">${I.check} ${avisadoTxt(av)}</em>`:''}</span></button><button class="btn sm pri grbtn" data-a="pago" data-id="${x.t.id}" aria-label="Registrar renta de ${esc(firstName(x.t.nombre))}">Registrar renta</button></div>`};
     if(ts.length){const tot=ts.reduce((a,x)=>a+(x.st.parcial?x.st.saldo:(+x.t.renta||0)),0),lt=ts.filter(x=>x.st.dias<0).length;
-      h+=`<div class="group"><button class="gr cobtog" data-a="cobtog" aria-expanded="${OPENC}"><span class="gi gi-azul">${I.cash}</span><span class="gt"><b>Por cobrar</b><span>${ts.length} inquilino${ts.length===1?'':'s'} · ${money(tot)}</span>${lt?`<span class="tlate">${lt} atrasado${lt===1?'':'s'}</span>`:''}</span><span class="cnt2">${ts.length}</span><span class="chev${OPENC?' open':''}">${I.back}</span></button>${OPENC?ts.slice(0,5).map(cob).join('')+(ts.length>5?`<button class="gr" data-a="pago"><span class="gi gi-azul">${I.cash}</span><span class="gt"><b>Ver los ${ts.length-5} restantes</b></span><span class="chev">${I.back}</span></button>`:''):''}</div>`}
+      h+=`<div class="group"><button class="gr cobtog" data-a="cobtog" aria-expanded="${OPENC}"><span class="gi gi-toro">${I.cash}</span><span class="gt"><b>Por cobrar</b><span>${ts.length} inquilino${ts.length===1?'':'s'} · ${money(tot)}</span>${lt?`<span class="tlate">${lt} atrasado${lt===1?'':'s'}</span>`:''}</span><span class="cnt2 ${lt?'c-rojo':'c-oro'}">${ts.length}</span><span class="chev${OPENC?' open':''}">${I.back}</span></button>${OPENC?ts.slice(0,5).map(cob).join('')+(ts.length>5?`<button class="gr" data-a="pago"><span class="gi gi-azul">${I.cash}</span><span class="gt"><b>Ver los ${ts.length-5} restantes</b></span><span class="chev">${I.back}</span></button>`:''):''}</div>`}
     else h+=`<h2 class="sech">Por cobrar</h2><div class="group"><div class="gr ok"><span class="gi gi-verde">${I.check}</span><span class="gt"><b>Rentas al corriente</b><span>Nadie debe por ahora</span></span></div></div>`;
     const cats=diaCats(it);
-    h+=`<h2 class="sech">Tu día ${pend?`<button class="lnk sechl" data-a="dia">Ver todo (${pend})</button>`:''}</h2><div class="group">${cats.length?cats.map(c=>`<button class="gr" data-a="diacat" data-c="${c.k}"><span class="gi gi-azul">${I[c.i]}</span><span class="gt"><b>${c.n}</b><span>${c.p?c.p+(c.p===1?' pendiente':' pendientes')+(c.d?' · '+c.d+' listo'+(c.d===1?'':'s'):''):'Todo listo'}</span></span>${c.p?`<span class="cnt2">${c.p}</span>`:`<span class="okc">${I.check}</span>`}<span class="chev">${I.back}</span></button>`).join(''):`<div class="gr ok"><span class="gi gi-verde">${I.check}</span><span class="gt"><b>Nada pendiente hoy</b></span></div>`}</div>`;
+    h+=`<h2 class="sech">Tu día ${pend?`<button class="lnk sechl" data-a="dia">Ver todo (${pend})</button>`:''}</h2><div class="group">${cats.length?cats.map(c=>`<button class="gr" data-a="diacat" data-c="${c.k}"><span class="gi ${DIA_TONO[c.k]||'gi-tazul'}">${I[c.i]}</span><span class="gt"><b>${c.n}</b><span>${c.p?c.p+(c.p===1?' pendiente':' pendientes')+(c.d?' · '+c.d+' listo'+(c.d===1?'':'s'):''):'Todo listo'}</span></span>${c.p?`<span class="cnt2 ${DIA_TONO[c.k]==='gi-toro'?'c-oro':'c-azul'}">${c.p}</span>`:`<span class="okc">${I.check}</span>`}<span class="chev">${I.back}</span></button>`).join(''):`<div class="gr ok"><span class="gi gi-verde">${I.check}</span><span class="gt"><b>Nada pendiente hoy</b></span></div>`}</div>`;
     return h;
   },
   props(){
